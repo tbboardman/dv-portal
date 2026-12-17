@@ -32,3 +32,15 @@ Using `virtual vr_if #(32)` handles (no UVM):
 
 ## Submission
 Push your `.sv` file to `dv-interview-labs/week-02/lab02_vr_if.sv` and paste your code here for a Principal-level code review.
+
+## Sign-off Checklist
+
+- [ ] DUT implements the valid/ready handshake without dropped or duplicated beats
+- [ ] Interface includes source, sink, and monitor clocking blocks and modports
+- [ ] Source driver sends 100 transactions with randomized idle gaps
+- [ ] Source holds valid and data stable until a handshake
+- [ ] Sink applies randomized backpressure
+- [ ] Monitor and scoreboard use sampled clocking-block signals
+- [ ] All 100 beats verified with zero mismatches and an empty expected queue
+- [ ] Simulation prints `[LAB 02 PASS]`
+- [ ] Pushed the lab file and submitted it for code review

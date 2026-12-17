@@ -1,0 +1,67 @@
+{
+  "week": 4,
+  "title": "Week 4: Constrained Randomization & Solver Mechanics",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w4-q1",
+      "question": "In the constraint `x dist { 0 := 10, [1:4] :/ 20 };` where `x` is a 4-bit `rand` variable, what is the probability that `x == 0`?",
+      "options": [
+        "10 / 90 (11.1%)",
+        "10 / 30 (33.3%)",
+        "10 / 50 (20.0%)",
+        "1 / 5 (20.0%)"
+      ],
+      "correct_index": 1,
+      "explanation": "`:=` applies weight 10 to `0`, while `:/` divides weight 20 equally across the 4 values in `[1:4]` (5 each). Total weight = 10 + 20 = 30, so P(x == 0) = 10/30."
+    },
+    {
+      "id": "w4-q2",
+      "question": "What effect does `solve a before b;` have on a SystemVerilog constraint block?",
+      "options": [
+        "It expands the legal value range of `b`",
+        "It changes the probability distribution of solutions without altering the legal solution space",
+        "It forces `a` to behave like a `randc` cyclic variable",
+        "It disables bidirectional solving between `a` and `b`"
+      ],
+      "correct_index": 1,
+      "explanation": "`solve...before` never adds or removes valid solutions; it instructs the solver to pick `a` uniformly first before choosing `b`, eliminating skew caused by unequal numbers of `b` solutions per `a` value."
+    },
+    {
+      "id": "w4-q3",
+      "question": "Why is writing `assert(pkt.randomize());` considered a dangerous anti-pattern in verification environments?",
+      "options": [
+        "`randomize()` cannot be called inside an `initial` block",
+        "If assertions are disabled (`$assertoff` or simulator switch), `pkt.randomize()` is never executed at all",
+        "`assert()` converts `randc` variables into regular `rand` variables",
+        "It causes a compile error when inline `with` constraints are present"
+      ],
+      "correct_index": 1,
+      "explanation": "Disabling assertions suppresses evaluation of the expression inside `assert(...)`, silently skipping randomization. Always use `if (!pkt.randomize()) $fatal(...)` instead."
+    },
+    {
+      "id": "w4-q4",
+      "question": "What happens when a `soft` constraint conflicts with a non-soft inline `randomize() with { ... }` constraint?",
+      "options": [
+        "`randomize()` returns `0` and leaves object variables unchanged",
+        "The simulator throws a compile-time elaboration error",
+        "The `soft` constraint is automatically dropped so the inline constraint succeeds",
+        "The solver picks one of the two conflicting constraints at random"
+      ],
+      "correct_index": 2,
+      "explanation": "`soft` constraints act as low-priority defaults that automatically yield to higher-priority normal or inline constraints whenever a conflict occurs."
+    },
+    {
+      "id": "w4-q5",
+      "question": "Inside `obj.randomize() with { addr == local::addr; }`, what does `local::addr` refer to?",
+      "options": [
+        "The `addr` property inside `obj`",
+        "A static global variable named `addr`",
+        "The `addr` variable in the lexical scope calling `randomize()`",
+        "A `local` encapsulated member of `obj`'s parent class"
+      ],
+      "correct_index": 2,
+      "explanation": "Unqualified names inside `with { ... }` resolve first against properties of the randomized object (`obj`). Prefixing with `local::` forces resolution in the surrounding caller's scope."
+    }
+  ]
+}

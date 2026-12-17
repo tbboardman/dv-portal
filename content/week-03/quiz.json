@@ -1,0 +1,67 @@
+{
+  "week": 3,
+  "title": "Week 3: SystemVerilog OOP, Polymorphism & Copying",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w3-q1",
+      "question": "What is the key difference between `local` and `protected` class members in SystemVerilog?",
+      "options": [
+        "`local` members are static; `protected` members are per-instance",
+        "`local` members are visible only inside the declaring class; `protected` members are also visible to derived subclasses",
+        "`protected` members can be accessed from outside the class via `$cast`; `local` cannot",
+        "There is no difference; they are aliases in IEEE 1800"
+      ],
+      "correct_index": 1,
+      "explanation": "`local` restricts access strictly to the class where the member is declared. `protected` allows access within the declaring class and any class that extends it."
+    },
+    {
+      "id": "w3-q2",
+      "question": "If `Child extends Parent`, and `Parent::foo()` is NOT declared `virtual`, what happens when `Parent p = new Child(); p.foo();` is called?",
+      "options": [
+        "Compile error: cannot assign `Child` to `Parent`",
+        "`Child::foo()` executes because `p` points to a `Child` instance",
+        "`Parent::foo()` executes because non-virtual methods bind statically to the handle type",
+        "Runtime fatal error due to method ambiguity"
+      ],
+      "correct_index": 2,
+      "explanation": "Without the `virtual` keyword, SystemVerilog resolves method calls at compile time using the static type of the handle (`Parent`), ignoring the runtime object type."
+    },
+    {
+      "id": "w3-q3",
+      "question": "What does a shallow copy (`Packet p2 = new p1;`) do when `Packet` contains a nested class handle `Header hdr`?",
+      "options": [
+        "It recursively allocates a brand-new `Header` object for `p2`",
+        "It copies the `hdr` handle address, so `p1.hdr` and `p2.hdr` point to the exact same `Header` object",
+        "It sets `p2.hdr` to `null`",
+        "It fails to compile unless `copy()` is overridden"
+      ],
+      "correct_index": 1,
+      "explanation": "`new p1` performs a shallow copy: scalar fields and arrays are duplicated, but nested object handles are copied by reference, causing both objects to share the same sub-object."
+    },
+    {
+      "id": "w3-q4",
+      "question": "Which statement about `virtual class` and `pure virtual` methods in SystemVerilog is true?",
+      "options": [
+        "A `virtual class` can be instantiated directly if all its methods have bodies",
+        "A `pure virtual` method can be declared inside a non-virtual class",
+        "A `virtual class` cannot be instantiated directly, and any non-virtual subclass must implement all inherited `pure virtual` methods",
+        "`pure virtual` methods are automatically `static`"
+      ],
+      "correct_index": 2,
+      "explanation": "An abstract (`virtual`) class serves as a base template that cannot be instantiated with `new()`, and concrete derived classes must provide implementations for every `pure virtual` method."
+    },
+    {
+      "id": "w3-q5",
+      "question": "What is the difference between calling `$cast(dst, src)` as a function versus as a task?",
+      "options": [
+        "As a function it performs a deep copy; as a task it copies handles",
+        "As a function it returns `1` or `0` without terminating simulation on failure; as a task it throws a runtime error if the cast is invalid",
+        "As a task it checks types at compile time; as a function it checks at runtime",
+        "There is no difference; `$cast` is always a void function"
+      ],
+      "correct_index": 1,
+      "explanation": "Calling `$cast` in an `if ($cast(dst, src))` expression invokes it as a function returning `1` (success) or `0` (failure). Calling `$cast(dst, src);` as a statement invokes it as a task, which triggers a runtime error if `src` is incompatible with `dst`."
+    }
+  ]
+}

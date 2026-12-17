@@ -1,0 +1,67 @@
+{
+  "week": 5,
+  "title": "Week 5: IPC — Fork/Join, Mailboxes & Semaphores",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w5-q1",
+      "question": "If you spawn 4 threads inside `for (int i = 0; i < 4; i++) begin fork $display(i); join_none end` without an `automatic` copy of `i`, what is printed?",
+      "options": [
+        "0, 1, 2, 3 in guaranteed ascending order",
+        "4, 4, 4, 4 because `join_none` threads execute after the loop finishes incrementing `i` to 4",
+        "0, 0, 0, 0 because `i` resets inside `fork`",
+        "Compile error: loop variables cannot be referenced inside `fork...join_none`"
+      ],
+      "correct_index": 1,
+      "explanation": "`fork...join_none` schedules child threads to start when the parent suspends, by which time the `for` loop has already completed and `i` holds the value `4`."
+    },
+    {
+      "id": "w5-q2",
+      "question": "Which child processes are terminated when `disable fork;` executes?",
+      "options": [
+        "Only threads spawned by the immediately preceding `fork...join_any` block",
+        "All active child processes spawned by the calling parent process, including earlier `fork...join_none` background threads",
+        "All processes across the entire simulation testbench",
+        "Only processes that are currently blocked on a `#delay` statement"
+      ],
+      "correct_index": 1,
+      "explanation": "`disable fork` kills every active descendant thread of the calling process. Always wrap `fork...join_any` + `disable fork` inside an outer `fork begin ... end join` block to isolate its scope."
+    },
+    {
+      "id": "w5-q3",
+      "question": "What happens when `mbx.put(item)` is called on a bounded `mailbox #(Packet) mbx = new(2);` that already holds 2 items?",
+      "options": [
+        "It overwrites the oldest item in the mailbox",
+        "It drops the new item and returns `0`",
+        "The calling task blocks/suspends until another process calls `get()` to free a slot",
+        "It throws a runtime mailbox overflow fatal error"
+      ],
+      "correct_index": 2,
+      "explanation": "`put()` is a blocking task; on a bounded mailbox at full capacity, it suspends the caller until a consumer removes an item via `get()` or `try_get()`."
+    },
+    {
+      "id": "w5-q4",
+      "question": "How does `mbx.peek(item)` differ from `mbx.get(item)`?",
+      "options": [
+        "`peek()` is a non-blocking function, whereas `get()` is a blocking task",
+        "`peek()` copies the front item into `item` without removing it from the mailbox, whereas `get()` removes it",
+        "`peek()` reads the newest item at the back of the mailbox",
+        "`peek()` can only be used on unparameterized mailboxes"
+      ],
+      "correct_index": 1,
+      "explanation": "Both `peek()` and `get()` are blocking tasks that suspend on an empty mailbox, but `peek()` leaves the item at the head of the FIFO intact."
+    },
+    {
+      "id": "w5-q5",
+      "question": "Which `process` class method terminates a single specific spawned thread without affecting sibling threads?",
+      "options": [
+        "`p_handle.disable()`",
+        "`p_handle.kill()`",
+        "`p_handle.suspend()`",
+        "`disable p_handle;`"
+      ],
+      "correct_index": 1,
+      "explanation": "Capturing `p_handle = process::self();` inside a specific thread allows calling `p_handle.kill()` to terminate only that thread and its descendants."
+    }
+  ]
+}
