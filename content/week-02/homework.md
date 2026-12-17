@@ -39,3 +39,12 @@ forever begin
 end
 ```
 Spot the subtle bug in how the signals are accessed inside the `forever` loop and fix it.
+
+## Checklist
+
+- [ ] Problem 1: Explained the RTL/testbench race condition
+- [ ] Problem 1: Rewrote the stimulus using `drv_cb` for a one-cycle request
+- [ ] Problem 2: Identified the `program` execution region
+- [ ] Problem 2: Gave two practical reasons for using modules and clocking blocks
+- [ ] Problem 3: Identified and fixed the monitor sampling bug
+- [ ] Reviewed answers against the lecture and submitted for tutor review
