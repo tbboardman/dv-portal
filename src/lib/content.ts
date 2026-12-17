@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { renderInline, renderMarkdown } from "./markdown";
-import type { Course, DocKind, Frontmatter, QuizFile, RenderedDoc, RenderedQuiz, TabKind, WeekDetail, WeekSummary } from "./types";
+import type { Course, DocKind, Frontmatter, QuizFile, Reference, RenderedDoc, RenderedQuiz, TabKind, WeekDetail, WeekSummary } from "./types";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 const WEEK_DIR = /^week-(\d{2})$/;
@@ -41,6 +41,17 @@ function readQuiz(week: number): QuizFile | undefined {
       throw new Error(`${file}: question ${q.id} has out-of-range correct_index`);
   });
   return quiz;
+}
+
+function parseReferences(raw: unknown, file: string): Reference[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new Error(`${file}: "references" must be an array of { label, url }`);
+  return raw.map((r, i) => {
+    const label = typeof r?.label === "string" ? r.label.trim() : "";
+    const url = typeof r?.url === "string" ? r.url.trim() : "";
+    if (!label || !/^https?:\/\//.test(url)) throw new Error(`${file}: references[${i}] needs a label and an http(s) url`);
+    return { label, url };
+  });
 }
 
 export function getWeekNumbers(): number[] {
@@ -86,6 +97,7 @@ export async function getWeekDetail(week: number): Promise<WeekDetail> {
       phase: fm.data.phase ?? summary.phase,
       title: fm.data.title ?? kind,
       estimated_hours: Number(fm.data.estimated_hours) || 0,
+      references: parseReferences(fm.data.references, weekPath(week, `${kind}.md`)),
       kind,
       html: await renderMarkdown(fm.content),
     } satisfies RenderedDoc;

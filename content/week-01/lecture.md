@@ -3,6 +3,15 @@ week: 1
 phase: "Phase 1: SystemVerilog Deep Dive"
 title: "Data Types, Queues & Associative Arrays"
 estimated_hours: 6
+references:
+  - label: "ChipVerify: SV Queues"
+    url: "https://www.chipverify.com/systemverilog/systemverilog-queue"
+  - label: "ChipVerify: Associative Arrays"
+    url: "https://www.chipverify.com/systemverilog/systemverilog-associative-array"
+  - label: "ChipVerify: Dynamic Arrays"
+    url: "https://www.chipverify.com/systemverilog/systemverilog-dynamic-array"
+  - label: "Python collections.deque"
+    url: "https://docs.python.org/3/library/collections.html#collections.deque"
 ---
 
 # Data Types, Queues & Associative Arrays

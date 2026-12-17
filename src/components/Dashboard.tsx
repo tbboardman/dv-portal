@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Panel } from "@/components/Panel";
-import { resetProgress, useHydrated, useProgress } from "@/lib/progress";
+import { encodeProgress, resetProgress, useHydrated, useProgress } from "@/lib/progress";
 import type { Course, WeekSummary } from "@/lib/types";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -118,7 +119,8 @@ export function Dashboard({ course, weeks }: { course: Course; weeks: WeekSummar
         </div>
       </Panel>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-3">
+        <CopySyncButton siteUrl={course.site_url} />
         <button
           type="button"
           className="btn text-[10px] text-muted hover:text-alarm"
@@ -128,6 +130,29 @@ export function Dashboard({ course, weeks }: { course: Course; weeks: WeekSummar
         </button>
       </div>
     </div>
+  );
+}
+
+function CopySyncButton({ siteUrl }: { siteUrl: string }) {
+  const [label, setLabel] = useState<string | null>(null);
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${siteUrl.replace(/\/$/, "")}/#s=${encodeProgress()}`);
+      setLabel("[TELEMETRY URL COPIED]");
+    } catch {
+      setLabel("[COPY FAILED]");
+    }
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setLabel(null), 2500);
+  };
+
+  return (
+    <button type="button" className={`btn text-[10px] ${label ? "border-phosphor/70 text-phosphor" : "text-muted hover:text-phosphor"}`} onClick={copy}>
+      {label ?? "[Copy Sync URL]"}
+    </button>
   );
 }
 
