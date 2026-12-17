@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0b0e14;
+  --color-grid: #161b26;
+  --color-panel: #121722;
+  --color-panel-hi: #182030;
+  --color-edge: #263042;
+  --color-edge-hi: #3a4860;
+  --color-phosphor: #00ff66;
+  --color-phosphor-dim: #0a7a3a;
+  --color-amber: #ff9f1c;
+  --color-alarm: #ff4d5e;
+  --color-ink: #e6edf3;
+  --color-muted: #8b949e;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "Cascadia Code", monospace;
+  --font-pixel: var(--font-silkscreen), var(--font-jetbrains), monospace;
+
+  --animate-pulse-amber: pulse-amber 1.6s ease-in-out infinite;
+  --animate-blink: blink 1.1s steps(1) infinite;
+
+  @keyframes pulse-amber {
+    0%, 100% { box-shadow: 0 0 0 1px #ff9f1c, 0 0 6px 0 rgb(255 159 28 / 0.35); }
+    50% { box-shadow: 0 0 0 1px #ff9f1c, 0 0 18px 2px rgb(255 159 28 / 0.6); }
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    background-image:
+      linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-attachment: fixed;
+  }
+  code,
+  pre {
+    font-variant-ligatures: none;
+  }
+  ::selection {
+    background: rgb(0 255 102 / 0.25);
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-phosphor);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .scanlines {
+    position: relative;
+    isolation: isolate;
+  }
+  .scanlines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+      radial-gradient(rgb(0 255 102 / 0.05) 1px, transparent 1px) 0 0 / 4px 4px;
+  }
+
+  .led {
+    @apply inline-block size-2.5 shrink-0 rounded-full border border-black/40 bg-[#1c2433];
+  }
+  .led-on {
+    background: var(--color-phosphor);
+    box-shadow: 0 0 6px var(--color-phosphor), 0 0 14px rgb(0 255 102 / 0.5);
+  }
+  .led-amber {
+    background: var(--color-amber);
+    box-shadow: 0 0 6px var(--color-amber), 0 0 14px rgb(255 159 28 / 0.5);
+  }
+  .led-alarm {
+    background: var(--color-alarm);
+    box-shadow: 0 0 6px var(--color-alarm);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border border-edge bg-panel px-4 py-2 font-mono text-xs font-semibold tracking-widest text-ink uppercase transition-[transform,background-color,border-color,box-shadow] duration-75 select-none;
+    box-shadow: 0 2px 0 0 #05070b;
+  }
+  .btn:hover:not(:disabled) {
+    @apply border-edge-hi bg-panel-hi;
+  }
+  .btn:active:not(:disabled) {
+    @apply translate-y-0.5;
+    box-shadow: 0 0 0 0 #05070b;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .btn-primary {
+    @apply border-phosphor/70 bg-phosphor/10 text-phosphor;
+  }
+  .btn-primary:hover:not(:disabled) {
+    @apply border-phosphor bg-phosphor/20;
+    box-shadow: 0 2px 0 0 #05070b, 0 0 16px rgb(0 255 102 / 0.25);
+  }
+  .btn-amber {
+    @apply border-amber/70 bg-amber/10 text-amber;
+  }
+  .btn-amber:hover:not(:disabled) {
+    @apply border-amber bg-amber/20;
+  }
+
+  .tag {
+    @apply inline-flex items-center gap-1.5 border border-edge px-1.5 py-0.5 font-pixel text-[10px] leading-none tracking-wider text-muted uppercase;
+  }
+
+  /* ---------- Long-form prose ---------- */
+  .prose-hud {
+    @apply max-w-none text-[15.5px] leading-7 text-ink/90;
+  }
+  .prose-hud > * + * {
+    @apply mt-5;
+  }
+  .prose-hud h1 {
+    @apply font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl;
+  }
+  .prose-hud h2 {
+    @apply mt-12 flex items-center gap-3 border-b border-edge pb-2 font-mono text-lg font-semibold text-phosphor;
+  }
+  .prose-hud h2::before {
+    content: "//";
+    @apply text-phosphor-dim;
+  }
+  .prose-hud h3 {
+    @apply mt-8 font-mono text-base font-semibold text-amber;
+  }
+  .prose-hud a {
+    @apply text-phosphor underline decoration-phosphor/40 underline-offset-4 hover:decoration-phosphor;
+  }
+  .prose-hud strong {
+    @apply font-semibold text-ink;
+  }
+  .prose-hud ul,
+  .prose-hud ol {
+    @apply space-y-2 pl-6;
+  }
+  .prose-hud ul {
+    list-style: none;
+  }
+  .prose-hud ul > li {
+    position: relative;
+  }
+  .prose-hud ul > li::before {
+    content: "▸";
+    @apply absolute -left-5 text-phosphor/80;
+  }
+  .prose-hud ol {
+    @apply list-decimal marker:font-mono marker:text-amber;
+  }
+  .prose-hud ul.contains-task-list {
+    @apply pl-0;
+  }
+  .prose-hud li.task-list-item::before {
+    content: none;
+  }
+  .prose-hud li.task-list-item {
+    @apply flex items-start gap-3 border border-edge bg-canvas/40 px-3 py-2;
+  }
+  .prose-hud li.task-list-item:has(input:checked) {
+    @apply border-phosphor/40 text-muted line-through decoration-phosphor/50;
+  }
+  .prose-hud input[type="checkbox"] {
+    @apply mt-1 size-4 shrink-0 cursor-pointer appearance-none border border-edge-hi bg-canvas;
+  }
+  .prose-hud input[type="checkbox"]:checked {
+    @apply border-phosphor bg-phosphor;
+    box-shadow: 0 0 8px rgb(0 255 102 / 0.6), inset 0 0 0 3px var(--color-canvas);
+  }
+  .prose-hud blockquote {
+    @apply border-l-2 border-amber bg-amber/5 px-4 py-3 text-ink/85;
+  }
+  .prose-hud :not(pre) > code {
+    @apply border border-edge bg-canvas px-1.5 py-0.5 font-mono text-[0.85em] text-amber;
+  }
+  .prose-hud table {
+    @apply block w-full overflow-x-auto border-collapse font-mono text-[13px];
+  }
+  .prose-hud th {
+    @apply border border-edge bg-panel-hi px-3 py-2 text-left font-semibold tracking-wide text-phosphor uppercase;
+  }
+  .prose-hud td {
+    @apply border border-edge px-3 py-2 align-top;
+  }
+  .prose-hud hr {
+    @apply border-edge;
+  }
+
+  /* ---------- Terminal code blocks ---------- */
+  .terminal {
+    @apply overflow-hidden border border-edge bg-[#07090d];
+    box-shadow: inset 0 0 40px rgb(0 0 0 / 0.6);
+  }
+  .terminal-bar {
+    @apply flex items-center gap-3 border-b border-edge bg-panel px-3 py-1.5;
+  }
+  .terminal-dots {
+    @apply flex gap-1.5;
+  }
+  .terminal-dots .dot {
+    @apply size-2 rounded-full bg-edge-hi;
+  }
+  .terminal-dots .dot:first-child {
+    @apply bg-phosphor/70;
+  }
+  .terminal-lang {
+    @apply flex-1 font-pixel text-[10px] tracking-widest text-muted;
+  }
+  .copy-btn {
+    @apply cursor-pointer border border-transparent px-1.5 py-0.5 font-mono text-[11px] tracking-wider text-muted transition-colors hover:border-edge hover:text-phosphor active:translate-y-px;
+  }
+  .copy-btn[data-copied] {
+    @apply text-phosphor;
+  }
+  .terminal-pre {
+    @apply overflow-x-auto px-4 py-3 font-mono text-[13px] leading-6;
+    background: transparent !important;
+  }
+  .terminal-pre code {
+    @apply font-mono;
+  }
+}
