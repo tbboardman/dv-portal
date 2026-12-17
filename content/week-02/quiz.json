@@ -1,0 +1,67 @@
+{
+  "week": 2,
+  "title": "Week 2: Interfaces, Modports & Clocking Blocks",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w2-q1",
+      "question": "In which SystemVerilog simulation scheduling region are clocking block inputs with `#1step` skew sampled?",
+      "options": [
+        "Active region",
+        "NBA (Non-Blocking Assignment) region",
+        "Preponed region",
+        "Observed region"
+      ],
+      "correct_index": 2,
+      "explanation": "A `#1step` input skew samples signals in the Preponed region of the current time step—strictly before any Active or NBA RTL updates occur on that clock edge."
+    },
+    {
+      "id": "w2-q2",
+      "question": "What happens when you execute `vif.drv_cb.valid = 1'b1;` (blocking assignment) inside a SystemVerilog class?",
+      "options": [
+        "It drives `valid` immediately in the Active region",
+        "It produces a compile error because clocking block outputs require non-blocking clocking drives (`<=`)",
+        "It schedules the drive in the Re-NBA region just like `<=`",
+        "It drives `1'bx` due to a clocking skew conflict"
+      ],
+      "correct_index": 1,
+      "explanation": "IEEE 1800 strictly requires the clocking drive operator (`<=`) when assigning to clocking block outputs. Using a blocking assignment (`=`) results in a compilation error."
+    },
+    {
+      "id": "w2-q3",
+      "question": "Why must a SystemVerilog `class` use a `virtual interface` rather than instantiating an `interface` directly?",
+      "options": [
+        "`interface` constructs cannot contain `logic` signals",
+        "`interface` instances are static (created at elaboration), whereas classes are dynamically allocated at runtime",
+        "`virtual interface` automatically adds `#1step` skews to all signals",
+        "SystemVerilog forbids `modport` access inside static modules"
+      ],
+      "correct_index": 1,
+      "explanation": "Modules and interfaces exist in the static elaboration hierarchy, while classes are dynamic objects allocated via `new()` during simulation. A `virtual interface` acts as a pointer/handle bridging dynamic OOP code to static RTL signals."
+    },
+    {
+      "id": "w2-q4",
+      "question": "If a clocking block declares `output #0 data;`, in which simulation region does the driven value update on the interface signal?",
+      "options": [
+        "Active region",
+        "Inactive region",
+        "NBA region",
+        "Re-NBA region"
+      ],
+      "correct_index": 3,
+      "explanation": "Clocking block outputs with `#0` skew update in the Re-NBA region, which occurs after the Active and NBA regions—guaranteeing RTL `always_ff` blocks sample the previous cycle's value without a race condition."
+    },
+    {
+      "id": "w2-q5",
+      "question": "What is the primary purpose of a `modport` inside a SystemVerilog `interface`?",
+      "options": [
+        "To define clock frequency and input/output timing skews",
+        "To enforce signal access directions (`input`, `output`, `inout`) and expose specific clocking blocks per connected component",
+        "To dynamically allocate memory for interface signals",
+        "To convert 4-state `logic` signals into 2-state `bit` signals"
+      ],
+      "correct_index": 1,
+      "explanation": "`modport` defines directional views of an interface (e.g., `DRV`, `MON`, `DUT`) so the compiler catches accidental writes by a passive monitor or DUT."
+    }
+  ]
+}
