@@ -1,0 +1,49 @@
+{
+  "week": 1,
+  "title": "Week 1: SV Data Types & Arrays Quiz",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w1-q1",
+      "question": "A `logic [3:0]` variable holding `4'b10x1` is assigned to a `bit [3:0]`. What value does the `bit` variable hold?",
+      "options": ["4'b10x1", "4'b1001", "4'b1011", "Compilation error"],
+      "correct_index": 1,
+      "explanation": "2-state types cannot represent X or Z. During assignment, X and Z bits are converted to 0, so `4'b10x1` becomes `4'b1001`. This silent conversion can mask DUT bugs."
+    },
+    {
+      "id": "w1-q2",
+      "question": "What does the following code print?\n\n```systemverilog\nint q[$] = '{3, 5};\ninitial begin\n  q.push_front(1);\n  q.push_back(7);\n  void'(q.pop_back());\n  $display(\"%p\", q);\nend\n```",
+      "options": ["'{1, 3, 5, 7}", "'{3, 5, 7}", "'{1, 3, 5}", "'{3, 5}"],
+      "correct_index": 2,
+      "explanation": "`push_front(1)` gives '{1,3,5}, `push_back(7)` gives '{1,3,5,7}, and `pop_back()` removes the 7, leaving '{1,3,5}."
+    },
+    {
+      "id": "w1-q3",
+      "question": "Which container is the best fit for modelling a sparsely-accessed 4 GB memory in a testbench?",
+      "options": ["Fixed-size unpacked array", "Dynamic array", "Associative array indexed by address", "Packed array"],
+      "correct_index": 2,
+      "explanation": "Associative arrays only allocate storage for entries that are actually written, making them ideal for sparse address spaces."
+    },
+    {
+      "id": "w1-q4",
+      "question": "Which method should you call before reading an associative array entry to avoid a simulator warning and a default return value?",
+      "options": ["`.size()`", "`.exists(key)`", "`.num()`", "`.find(key)`"],
+      "correct_index": 1,
+      "explanation": "`.exists(key)` returns 1 if the entry has been written. Reading a missing key returns the default value and typically triggers a warning."
+    },
+    {
+      "id": "w1-q5",
+      "question": "Given `bit [3:0][7:0] word = 32'hDEADBEEF;` what is `word[1]`?",
+      "options": ["8'hDE", "8'hAD", "8'hBE", "8'hEF"],
+      "correct_index": 2,
+      "explanation": "Packed dimensions index from the LSB end for `[3:0]`: `word[0]` = EF, `word[1]` = BE, `word[2]` = AD, `word[3]` = DE."
+    },
+    {
+      "id": "w1-q6",
+      "question": "Which Python structure most closely mirrors a SystemVerilog queue used as an in-order scoreboard?",
+      "options": ["`set`", "`dict`", "`collections.deque`", "`tuple`"],
+      "correct_index": 2,
+      "explanation": "`collections.deque` provides O(1) `append` / `popleft`, mirroring `push_back` / `pop_front` on an SV queue."
+    }
+  ]
+}
