@@ -123,6 +123,26 @@ export function WeekView({
           label={`[MODE: ${TAB_CODE[tab]}] ${doc.title}`}
           right={<span className="tag shrink-0">{doc.estimated_hours}H</span>}
         >
+          {!!doc.references?.length && (
+            <nav aria-label="References" className="flex flex-wrap items-center gap-2 border-b border-edge px-5 py-3 sm:px-8">
+              <span className="font-pixel text-[10px] tracking-[0.2em] text-amber">REF//</span>
+              {doc.references.map((r) => (
+                <a
+                  key={r.url}
+                  href={r.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 border border-edge bg-canvas/60 px-2 py-1 font-mono text-[11px] tracking-wide text-ink shadow-[0_2px_0_0_#05070b] transition-[transform,color,border-color] duration-75 hover:border-phosphor/60 hover:text-phosphor active:translate-y-0.5 active:shadow-none"
+                >
+                  <span className="led size-1.5 led-on" aria-hidden />
+                  {r.label}
+                  <span className="text-muted" aria-hidden>
+                    ↗
+                  </span>
+                </a>
+              ))}
+            </nav>
+          )}
           <MarkdownView html={doc.html} storageKey={`w${detail.slug}:${tab}`} className="px-5 py-6 sm:px-8 sm:py-8" />
         </Panel>
       )}

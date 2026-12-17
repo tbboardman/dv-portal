@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
 import Link from "next/link";
+import { TelemetrySync } from "@/components/TelemetrySync";
 import { getCourse } from "@/lib/content";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <span>TELEMETRY STORED LOCALLY · NO BACKEND</span>
           </div>
         </footer>
+        <TelemetrySync />
       </body>
     </html>
   );

@@ -107,3 +107,61 @@ export function setChecklistItem(key: string, checked: boolean) {
 export function resetProgress() {
   save(EMPTY);
 }
+
+type SyncPayload = {
+  v: 1;
+  w: number[];
+  q: Record<string, [best: number, last: number, total: number, attempts: number, passed: 0 | 1, takenAt: number]>;
+  c: string[];
+};
+
+const toBase64Url = (s: string) =>
+  btoa(String.fromCharCode(...new TextEncoder().encode(s)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+const fromBase64Url = (s: string) =>
+  new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0)));
+
+const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+
+export function encodeProgress(): string {
+  const p = load();
+  const payload: SyncPayload = {
+    v: 1,
+    w: p.completedWeeks,
+    q: Object.fromEntries(
+      Object.entries(p.quizScores).map(([week, s]) => [
+        week,
+        [s.best, s.last, s.total, s.attempts, s.passed ? 1 : 0, Math.floor(Date.parse(s.lastTakenAt) / 1000) || 0],
+      ]),
+    ),
+    c: Object.keys(p.checklists).filter((k) => p.checklists[k]),
+  };
+  return toBase64Url(JSON.stringify(payload));
+}
+
+export function importEncodedProgress(encoded: string): boolean {
+  let payload: SyncPayload;
+  try {
+    payload = JSON.parse(fromBase64Url(encoded));
+  } catch {
+    return false;
+  }
+  if (payload?.v !== 1 || !Array.isArray(payload.w) || typeof payload.q !== "object" || !Array.isArray(payload.c)) return false;
+
+  const quizScores: Record<string, QuizScore> = {};
+  for (const [week, s] of Object.entries(payload.q ?? {})) {
+    if (!Array.isArray(s) || !s.slice(0, 4).every(isCount)) continue;
+    const [best, last, total, attempts, passed, takenAt] = s;
+    quizScores[week] = { best, last, total, attempts, passed: passed === 1, lastTakenAt: new Date((takenAt || 0) * 1000).toISOString() };
+  }
+  save({
+    version: 1,
+    completedWeeks: [...new Set(payload.w.filter((w) => Number.isInteger(w) && w > 0))].sort((a, b) => a - b),
+    quizScores,
+    checklists: Object.fromEntries(payload.c.filter((k) => typeof k === "string").map((k) => [k, true])),
+  });
+  return true;
+}

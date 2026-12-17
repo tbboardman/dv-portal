@@ -1,6 +1,7 @@
 {
   "title": "Hardware Verification Engineering",
   "subtitle": "24-Week Study Course // SystemVerilog · UVM · Python",
+  "site_url": "https://dv.tpboardman.com",
   "total_weeks": 24,
   "pass_threshold_percent": 70,
   "phases": [

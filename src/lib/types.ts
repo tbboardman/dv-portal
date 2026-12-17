@@ -9,6 +9,7 @@ export type Phase = {
 export type Course = {
   title: string;
   subtitle: string;
+  site_url: string;
   total_weeks: number;
   pass_threshold_percent: number;
   phases: Phase[];
@@ -17,11 +18,14 @@ export type Course = {
 export type DocKind = "lecture" | "homework" | "lab";
 export type TabKind = DocKind | "quiz";
 
+export type Reference = { label: string; url: string };
+
 export type Frontmatter = {
   week: number;
   phase: string;
   title: string;
   estimated_hours: number;
+  references?: Reference[];
 };
 
 export type RenderedDoc = Frontmatter & { kind: DocKind; html: string };
