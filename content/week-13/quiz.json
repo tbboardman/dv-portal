@@ -1,0 +1,67 @@
+{
+  "week": 13,
+  "title": "Week 13: UVM TLM Ports, Analysis FIFOs & Scoreboard Architectures",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w13-q1",
+      "question": "What happens when `ap.write(txn)` is called on a `uvm_analysis_port` that has zero connected `uvm_analysis_imp` subscribers?",
+      "options": [
+        "UVM throws a `UVM_FATAL` unconnected port error at `end_of_elaboration_phase`",
+        "It executes cleanly as a no-op because `uvm_analysis_port` supports 0-to-N connections",
+        "`ap.write(txn)` blocks until a subscriber connects",
+        "The transaction is automatically buffered inside `uvm_analysis_port`"
+      ],
+      "correct_index": 1,
+      "explanation": "Unlike `uvm_blocking_put_port` (which requires a 1-to-1 connection by default), `uvm_analysis_port` broadcasts to 0 or more subscribers and succeeds immediately even with 0 connections."
+    },
+    {
+      "id": "w13-q2",
+      "question": "Why does a component with two `uvm_analysis_imp` ports require `` `uvm_analysis_imp_decl(_suffix) `` macros?",
+      "options": [
+        "Because `uvm_analysis_imp` only supports 2-state data types without the macro",
+        "Because SystemVerilog does not support function overloading by argument type alone—two standard `uvm_analysis_imp` ports would both attempt to call `write()`",
+        "Because `connect_phase` cannot connect more than one port per component",
+        "To convert `write()` from a function into a blocking task"
+      ],
+      "correct_index": 1,
+      "explanation": "Every `uvm_analysis_imp` invokes `parent.write(t)`. Declaring `` `uvm_analysis_imp_decl(_a) `` and `` `uvm_analysis_imp_decl(_b) `` generates distinct `write_a(t)` and `write_b(t)` callbacks."
+    },
+    {
+      "id": "w13-q3",
+      "question": "Why should a scoreboard call `$cast(cloned_tr, tr.clone())` inside `write()` before storing a transaction received from a monitor?",
+      "options": [
+        "`uvm_analysis_port` invalidates the `tr` handle as soon as `write()` returns",
+        "Monitors frequently reuse a single transaction object across multiple bus cycles, which would overwrite previously stored queue entries if only the handle were saved",
+        "`tr.compare()` only works on cloned objects",
+        "Cloning automatically registers the transaction in `uvm_config_db`"
+      ],
+      "correct_index": 1,
+      "explanation": "If a monitor mutates and reuses one `txn` instance across cycles, storing raw handles in a scoreboard queue results in every queue slot pointing to the newest packet's data."
+    },
+    {
+      "id": "w13-q4",
+      "question": "Which UVM phase is the standard place for a scoreboard to verify that no expected transactions were dropped by the DUT before simulation ends?",
+      "options": [
+        "`build_phase`",
+        "`connect_phase`",
+        "`check_phase`",
+        "`final_phase`"
+      ],
+      "correct_index": 2,
+      "explanation": "`check_phase` executes bottom-up after `run_phase` completes, making it the dedicated phase to flag unconsumed expected items (`exp_q.size() > 0`) or zero-transaction runs."
+    },
+    {
+      "id": "w13-q5",
+      "question": "What two TLM exports does `uvm_tlm_analysis_fifo #(T)` provide out of the box?",
+      "options": [
+        "`analysis_export` (for zero-time `write()`) and `blocking_get_export` / `get_peek_export` (for task-based `get()` consumption)",
+        "`seq_item_export` and `transport_export`",
+        "`master_export` and `slave_export`",
+        "`put_export` and `reset_export`"
+      ],
+      "correct_index": 0,
+      "explanation": "`uvm_tlm_analysis_fifo` bridges zero-time analysis broadcasts (`analysis_export`) to task-based consumers (`get_export` / `blocking_get_export`) via an internal unbounded mailbox/FIFO."
+    }
+  ]
+}

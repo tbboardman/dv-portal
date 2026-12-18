@@ -1,0 +1,67 @@
+{
+  "week": 11,
+  "title": "Week 11: UVM Factory Overrides & uvm_config_db",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w11-q1",
+      "question": "What happens if you instantiate a UVM transaction or component using `new()` instead of `::type_id::create()`?",
+      "options": [
+        "It triggers a compile-time UVM factory error",
+        "It bypasses the UVM factory completely, preventing any type or instance overrides from taking effect",
+        "It automatically registers the object in `uvm_config_db`",
+        "It constructs the object in `connect_phase` instead of `build_phase`"
+      ],
+      "correct_index": 1,
+      "explanation": "`::type_id::create()` consults `uvm_factory` for active type or instance overrides before allocating an object. Calling `new()` directly ignores all factory overrides."
+    },
+    {
+      "id": "w11-q2",
+      "question": "If both a type override and an instance override match a component being created via `::type_id::create()`, which one wins?",
+      "options": [
+        "The type override always wins",
+        "The instance override wins because instance overrides have higher precedence than type overrides",
+        "Whichever override was registered last in `run_phase` wins",
+        "The factory throws a `UVM_FATAL` conflict error"
+      ],
+      "correct_index": 1,
+      "explanation": "Instance overrides target specific hierarchical paths and always take precedence over global type overrides."
+    },
+    {
+      "id": "w11-q3",
+      "question": "During `build_phase`, `uvm_test` calls `uvm_config_db#(int)::set(this, \"env.ag\", \"mode\", 1)` and `uvm_env` later calls `uvm_config_db#(int)::set(this, \"ag\", \"mode\", 2)`. What value does `ag` get in its `build_phase`?",
+      "options": [
+        "`2`, because `uvm_env::build_phase` ran more recently",
+        "`1`, because during `build_phase` calls from higher components in the hierarchy take precedence over lower components",
+        "`0`, because conflicting `set()` calls cancel out",
+        "A runtime fatal error occurs"
+      ],
+      "correct_index": 1,
+      "explanation": "During `build_phase` (top-down), `uvm_config_db` resolves precedence by hierarchy depth—higher-level components (`uvm_test`) override lower-level components (`uvm_env`). Outside `build_phase`, last write wins."
+    },
+    {
+      "id": "w11-q4",
+      "question": "Why does `uvm_config_db#(virtual my_if #(64))::set(...)` fail to match `uvm_config_db#(virtual my_if #(32))::get(...)` even when the instance path and field name are identical?",
+      "options": [
+        "`uvm_config_db` does not support parameterized virtual interfaces",
+        "`uvm_config_db#(T)` is a parameterized class where each parameter specialization creates a completely distinct type table",
+        "Wildcards `*` cannot be used with parameterized interfaces",
+        "`virtual my_if` can only be retrieved in `connect_phase`"
+      ],
+      "correct_index": 1,
+      "explanation": "In SystemVerilog, `uvm_config_db#(T1)` and `uvm_config_db#(T2)` are separate static class specializations. The type parameter `T` in `set()` and `get()` must match identically."
+    },
+    {
+      "id": "w11-q5",
+      "question": "Which simulator plusarg logs all `uvm_config_db::set()` and `uvm_config_db::get()` calls along with their hierarchical paths and lookup results?",
+      "options": [
+        "`+UVM_FACTORY_TRACE`",
+        "`+UVM_CONFIG_DB_TRACE`",
+        "`+UVM_RESOURCE_DUMP`",
+        "`+UVM_PHASE_TRACE`"
+      ],
+      "correct_index": 1,
+      "explanation": "`+UVM_CONFIG_DB_TRACE` prints every `set` and `get` operation (including caller, target path, field name, type, and success/failure), making typo and type-mismatch debugging effortless."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "week": 7,
+  "title": "Week 7: Advanced SVA — Local Variables, Bind & Formal Properties",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w7-q1",
+      "question": "Why are property local variables preferred over module-level variables when checking multi-cycle pipelines with SVA?",
+      "options": [
+        "Module-level variables cannot be read in the Preponed region",
+        "Each overlapping assertion evaluation thread allocates its own independent copy of the local variable, preventing back-to-back transactions from overwriting each other",
+        "Local variables automatically synthesize into hardware shadow registers",
+        "Module-level variables cause compile errors inside `property` blocks"
+      ],
+      "correct_index": 1,
+      "explanation": "Because concurrent assertions spawn a new evaluation thread on every clock edge where the antecedent holds, property local variables stay isolated per thread even when multiple transactions overlap in flight."
+    },
+    {
+      "id": "w7-q2",
+      "question": "What is the primary architectural advantage of using the SystemVerilog `bind` construct?",
+      "options": [
+        "It speeds up RTL gate-level synthesis",
+        "It allows attaching assertion checkers and coverage modules to RTL modules or specific instances without modifying the RTL source code",
+        "It converts SystemVerilog classes into synthesizable interfaces",
+        "It overrides `parameter` values inside compiled RTL modules"
+      ],
+      "correct_index": 1,
+      "explanation": "`bind` instantiates a checker/module inside a target RTL module or hierarchical instance remotely, keeping verification code completely decoupled from production RTL."
+    },
+    {
+      "id": "w7-q3",
+      "question": "What does `seq1 intersect seq2` require compared to `seq1 and seq2`?",
+      "options": [
+        "`intersect` requires `seq1` and `seq2` to start on the same cycle AND finish on the exact same cycle, whereas `and` only requires them to start on the same cycle",
+        "`intersect` evaluates in the Active region, whereas `and` evaluates in the Observed region",
+        "`intersect` allows `seq2` to start after `seq1` finishes",
+        "There is no difference; `intersect` and `and` are synonyms"
+      ],
+      "correct_index": 0,
+      "explanation": "`seq1 and seq2` succeeds once both sequences match starting from the same cycle regardless of length, whereas `seq1 intersect seq2` additionally enforces identical start and end times."
+    },
+    {
+      "id": "w7-q4",
+      "question": "In formal verification, what is the role of `assume property`?",
+      "options": [
+        "It defines a bug condition that the formal tool tries to falsify",
+        "It constrains legal input stimulus and environment behavior so the formal tool does not explore illegal input states",
+        "It proves that a corner-case state is reachable",
+        "It disables vacuous pass reporting in simulation"
+      ],
+      "correct_index": 1,
+      "explanation": "`assume property` acts as a formal constraint on primary inputs or black-box outputs, restricting formal state-space exploration to valid protocol stimulus."
+    },
+    {
+      "id": "w7-q5",
+      "question": "What happens at the end of simulation (`$finish`) if an assertion `assert property (@(posedge clk) req |=> strong(##[1:10] ack));` has a pending `req` that never received `ack`?",
+      "options": [
+        "It passes vacuously because `$finish` aborts pending threads",
+        "It reports an assertion failure because `strong(...)` requires the consequent sequence to complete before simulation terminates",
+        "It hangs `$finish` until `ack` arrives",
+        "It triggers a compile warning"
+      ],
+      "correct_index": 1,
+      "explanation": "In IEEE 1800, concurrent assertions default to `weak` semantics (no failure if truncated by `$finish`). Wrapping the consequent in `strong(...)` forces incomplete evaluations at `$finish` to fail."
+    }
+  ]
+}

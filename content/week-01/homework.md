@@ -39,6 +39,16 @@ for i in range(6):
 print(list(fifo))  # [4, 9, 16, 25]
 ```
 
+## Problem 4: Oldest Pending Request ID Tracker (Real Interview Question)
+
+A bus interface issues sequential integer request IDs (`0, 1, 2, ...`), while responses return out of order with the matching `resp_id`. Design a SystemVerilog class `req_tracker` using an associative array (`bit outstanding[int]`) with:
+
+1. `process_req(int req_id)` to record a pending request.
+2. `process_resp(int resp_id)` to remove an answered request, flagging an error if `resp_id` was never sent or already answered.
+3. `get_oldest_pending_id()` returning the lowest still-pending `req_id`, or `-1` if none remain.
+
+Explain why `outstanding.first(idx)` works: SystemVerilog traverses integer associative-array keys in sorted ascending order, so the lowest key is the oldest pending request when IDs are issued sequentially. Keep only pending requests in the array.
+
 ## Checklist
 
 - [ ] Part A answered in my notes
@@ -46,3 +56,5 @@ print(list(fifo))  # [4, 9, 16, 25]
 - [ ] B2 handles unwritten addresses
 - [ ] B3 matches Python output
 - [ ] Reviewed answers against the lecture
+- [ ] Problem 4: Implemented request tracking and error handling for unknown or duplicate responses
+- [ ] Problem 4: Verified oldest-pending lookup, empty-array behavior, and explained integer-key ordering

@@ -1,0 +1,67 @@
+{
+  "week": 17,
+  "title": "Week 17: Subsystem UVM Integration & Architecture Review",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w17-q1",
+      "question": "In a full subsystem UVM environment using RAL, `uvm_reg_predictor`, and a scoreboard, why should the scoreboard subscribe to the CSR monitor's `analysis_port` rather than hardcoding configuration values?",
+      "options": [
+        "Because `uvm_reg_block` cannot be accessed outside `uvm_test`",
+        "Subscribing to the CSR monitor lets the scoreboard track dynamic mid-stream register updates in exact bus transaction order",
+        "Because `uvm_analysis_port` automatically updates RTL flip-flops",
+        "Because `check_phase` disables `uvm_reg_block` queries"
+      ],
+      "correct_index": 1,
+      "explanation": "Observing CSR bus transactions via the monitor keeps the scoreboard's reference model synchronized with dynamic register writes that occur during active traffic."
+    },
+    {
+      "id": "w17-q2",
+      "question": "Which combination of UVM mechanisms ensures a pipelined subsystem test neither terminates early nor misses dropped egress packets?",
+      "options": [
+        "Setting `set_auto_predict(1)` and calling `$finish` inside `uvm_driver`",
+        "Raising/dropping objections around the top-level virtual sequence, setting an appropriate `drain_time`, and verifying empty expected queues in `scoreboard::check_phase()`",
+        "Raising objections inside every `uvm_monitor` clock cycle",
+        "Using `weak(...)` assertions without a scoreboard"
+      ],
+      "correct_index": 1,
+      "explanation": "A test-level objection with drain time allows in-flight pipeline transactions to exit the DUT, while `check_phase()` guarantees every expected packet was actually observed."
+    },
+    {
+      "id": "w17-q3",
+      "question": "Why is attaching SVA protocol checkers via `bind` in `tb_top` preferred over placing assertions directly inside the UVM driver?",
+      "options": [
+        "Drivers cannot access `virtual interface` signals",
+        "`bind` attaches protocol assertions directly to RTL module instances regardless of whether the agent is `UVM_ACTIVE` or `UVM_PASSIVE` (or replaced by another RTL block in SoC integration)",
+        "UVM drivers run in the Preponed region",
+        "`bind` automatically generates functional coverage bins"
+      ],
+      "correct_index": 1,
+      "explanation": "Bound SVA checkers verify pin protocols continuously across active driving, passive monitoring, and vertical block-to-SoC reuse without modifying RTL or driver code."
+    },
+    {
+      "id": "w17-q4",
+      "question": "When running `uvm_reg_hw_reset_seq` at the beginning of a subsystem virtual sequence, what must happen before launching normal datapath traffic?",
+      "options": [
+        "The simulator must be restarted with a new seed",
+        "`uvm_reg_hw_reset_seq` must complete first because it reads all registers after reset and expects untouched reset values",
+        "`uvm_reg_predictor` must be disconnected",
+        "All `covergroup`s must be disabled permanently"
+      ],
+      "correct_index": 1,
+      "explanation": "`uvm_reg_hw_reset_seq` checks every register against its power-on reset value, so normal configuration or traffic must wait until the reset check finishes."
+    },
+    {
+      "id": "w17-q5",
+      "question": "If a subsystem testbench fails with `UVM_FATAL` inside `build_phase` due to a missing `virtual interface`, what is the fastest command-line debug flag to diagnose the path or type mismatch?",
+      "options": [
+        "`+UVM_OBJECTION_TRACE`",
+        "`+UVM_CONFIG_DB_TRACE`",
+        "`+UVM_PHASE_TRACE`",
+        "`+UVM_DUMP_CMDLINE_ARGS`"
+      ],
+      "correct_index": 1,
+      "explanation": "`+UVM_CONFIG_DB_TRACE` prints every `set()` and `get()` call with full hierarchical paths, types, and lookup outcomes."
+    }
+  ]
+}

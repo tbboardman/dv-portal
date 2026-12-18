@@ -48,6 +48,12 @@ endclass
 ```
 Why does `addr == addr` fail to constrain `item.addr` to `8'hAA`, and how do you fix it cleanly?
 
+### Problem 4: Contiguous Run of `1`s Bit-Vector Constraint (Real Interview Question)
+
+Write a SystemVerilog class with `rand logic [15:0] m_array;` and helper random variables (`size`, `s_gap`, `e_gap`) constrained so `m_array` contains a single contiguous block of at least one `1` with no gaps (e.g., `16'b0000_0111_1100_0000`). Let `size` denote the run length, `s_gap` the number of zeros below the run, and `e_gap` the number of zeros above it.
+
+Compare solving this using a `foreach` bit-level constraint versus the bit-shift expression `((16'hFFFF >> (16 - size)) << s_gap)`. Bound the helper variables so every result fits the 16-bit vector, including a one-bit run and the all-ones case. Explain how your constraints prevent an all-zero result and multiple separated runs.
+
 ## Checklist
 
 - [ ] Problem 1: Calculated the probability of each requested address value
@@ -56,3 +62,5 @@ Why does `addr == addr` fail to constrain `item.addr` to `8'hAA`, and how do you
 - [ ] Problem 2: Prevented overlapping windows and address wraparound
 - [ ] Problem 3: Explained the inline constraint scope trap and wrote a corrected constraint
 - [ ] Reviewed answers against the lecture and submitted for tutor review
+- [ ] Problem 4: Constrained one nonempty contiguous run with bounded size and gaps
+- [ ] Problem 4: Compared bit-level and shift-expression formulations, including boundary cases

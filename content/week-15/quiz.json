@@ -1,0 +1,67 @@
+{
+  "week": 15,
+  "title": "Week 15: UVM Register Abstraction Layer (RAL)",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w15-q1",
+      "question": "Why is explicit prediction (`uvm_reg_predictor` connected to a monitor's `analysis_port`) generally preferred over `set_auto_predict(1)`?",
+      "options": [
+        "`set_auto_predict(1)` only works for `UVM_BACKDOOR` accesses",
+        "Explicit prediction updates the RAL mirror from actual bus monitor traffic, keeping the mirror accurate even when non-RAL masters access registers or when the agent is `UVM_PASSIVE`",
+        "`uvm_reg_predictor` eliminates the need to write a `uvm_reg_adapter`",
+        "Auto-prediction ignores `\"W1C\"` and `\"RO\"` field access policies"
+      ],
+      "correct_index": 1,
+      "explanation": "Auto-prediction only tracks transactions initiated through RAL sequences. Explicit prediction observes every physical bus transaction via the monitor, keeping the mirror synchronized across multi-master systems and passive agents."
+    },
+    {
+      "id": "w15-q2",
+      "question": "How do `reg.poke()` / `reg.peek()` differ from `reg.write(..., UVM_BACKDOOR)` / `reg.read(..., UVM_BACKDOOR)`?",
+      "options": [
+        "`poke()` and `peek()` execute over the physical bus pins, whereas `write()`/`read()` use HDL paths",
+        "`poke()` and `peek()` bypass register access policies (such as modifying a Read-Only `\"RO\"` field), whereas `write()` and `read()` enforce field access policies on the mirrored value",
+        "`poke()` and `peek()` consume 1 clock cycle each",
+        "There is no difference; they are exact aliases"
+      ],
+      "correct_index": 1,
+      "explanation": "`poke()` and `peek()` are raw backdoor deposit/sample calls that ignore access policies (useful for forcing `\"RO\"` hardware status bits), whereas `write()`/`read()` model hardware access semantics."
+    },
+    {
+      "id": "w15-q3",
+      "question": "What does `reg_model.lock_model()` do at the end of `uvm_reg_block::build()`?",
+      "options": [
+        "It prevents any `UVM_FRONTDOOR` writes to the registers during `run_phase`",
+        "It finalizes address maps, computes register offsets, and locks the structural hierarchy of the register model before simulation begins",
+        "It enables `set_auto_predict(1)` automatically",
+        "It saves the register map to an XML file"
+      ],
+      "correct_index": 1,
+      "explanation": "Calling `lock_model()` after adding all registers and sub-blocks resolves address offsets across `uvm_reg_map`s and freezes the RAL hierarchy."
+    },
+    {
+      "id": "w15-q4",
+      "question": "Which built-in UVM RAL sequence verifies that registers power up with their documented reset values immediately after reset deassertion?",
+      "options": [
+        "`uvm_reg_bit_bash_seq`",
+        "`uvm_reg_hw_reset_seq`",
+        "`uvm_reg_mem_hdl_paths_seq`",
+        "`uvm_mem_walk_seq`"
+      ],
+      "correct_index": 1,
+      "explanation": "`uvm_reg_hw_reset_seq` reads all non-volatile registers after reset and compares the read data against the configured reset values in the RAL model."
+    },
+    {
+      "id": "w15-q5",
+      "question": "What happens if `provides_responses = 1` is set in a `uvm_reg_adapter`, but the bus driver never sends a separate response via `put_response(rsp)` or `item_done(rsp)`?",
+      "options": [
+        "RAL automatically falls back to `UVM_BACKDOOR`",
+        "The RAL `read()`/`write()` task hangs indefinitely waiting for a response item from the sequencer",
+        "RAL ignores the flag and reads `rw.data` from `req`",
+        "Compilation fails in `connect_phase`"
+      ],
+      "correct_index": 1,
+      "explanation": "When `provides_responses = 1`, `uvm_reg_map` waits for a response transaction from the driver before calling `adapter.bus2reg()`. If the driver never sends one, the RAL operation deadlocks."
+    }
+  ]
+}

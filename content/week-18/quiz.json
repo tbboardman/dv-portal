@@ -1,0 +1,67 @@
+{
+  "week": 18,
+  "title": "Week 18: Python for Verification — Log Parsing, JSON Cross-Coverage & Automation",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w18-q1",
+      "question": "Why should a Python log parser iterate directly over a file handle (`for line in f:`) instead of calling `f.read().splitlines()` on regression logs?",
+      "options": [
+        "`f.read()` skips lines containing `@` timestamps",
+        "Iterating over the file object streams one line at a time in O(1) memory, preventing Out-Of-Memory (OOM) crashes on multi-gigabyte simulation logs",
+        "`splitlines()` automatically strips `UVM_ERROR` prefixes",
+        "File iteration runs on multiple CPU threads automatically"
+      ],
+      "correct_index": 1,
+      "explanation": "Simulation logs with verbose debug tracing can easily reach several gigabytes. Streaming line-by-line keeps memory usage tiny and constant."
+    },
+    {
+      "id": "w18-q2",
+      "question": "Why must a Python dictionary `inst` be converted via `tuple(sorted(inst.items()))` before being used as a key in a cross-coverage tracking dictionary?",
+      "options": [
+        "Because `sorted()` removes duplicate keys from the dictionary",
+        "Because Python `dict` objects are mutable and unhashable (`TypeError: unhashable type: 'dict'`), whereas a sorted tuple of immutable pairs is hashable and order-independent",
+        "Because JSON keys are always integers until sorted",
+        "Because `tuple` keys compress memory by 90%"
+      ],
+      "correct_index": 1,
+      "explanation": "Dictionary keys in Python must be hashable (immutable). Converting `inst.items()` into a sorted tuple ensures identical key-value sets map to the exact same hash key regardless of JSON key ordering."
+    },
+    {
+      "id": "w18-q3",
+      "question": "When triaging failing simulation logs in Python, why is it critical to verify the presence of an explicit end-of-test pass signature in addition to checking for zero `UVM_ERROR` lines?",
+      "options": [
+        "Because UVM prints `UVM_ERROR` to `stderr` instead of the log file",
+        "Because simulator crashes, license timeouts, or premature `$finish` exits can terminate a run before any `UVM_ERROR` is emitted, causing a false pass if you only grep for errors",
+        "Because `UVM_FATAL` does not contain the word `ERROR`",
+        "Because `re.match` only searches the first 100 lines of a file"
+      ],
+      "correct_index": 1,
+      "explanation": "A crashed or killed simulation often produces zero `UVM_ERROR` messages. Requiring both zero errors AND a valid completion/pass signature prevents false passes."
+    },
+    {
+      "id": "w18-q4",
+      "question": "When bucketing regression failures across hundreds of random seeds, which error line in each failing log should your parser use as the bucket signature?",
+      "options": [
+        "The very last `UVM_ERROR` printed before `$finish`",
+        "The FIRST `UVM_ERROR` or `UVM_FATAL` in the log, because downstream errors are frequently cascading side effects of the initial failure",
+        "Whichever error message is longest",
+        "Only errors originating from `uvm_test_top`"
+      ],
+      "correct_index": 1,
+      "explanation": "An initial protocol or reset error often triggers dozens of downstream scoreboard mismatches. Bucketing by the earliest error signature groups seeds by true root cause."
+    },
+    {
+      "id": "w18-q5",
+      "question": "Why does `concurrent.futures.ThreadPoolExecutor` work well in Python for running parallel EDA simulator jobs via `subprocess.run()`?",
+      "options": [
+        "Because `subprocess.run()` disables Python's Global Interpreter Lock (GIL) permanently",
+        "Because `subprocess.run()` releases the GIL while waiting on external OS child processes, allowing multiple simulator runs to execute concurrently across CPU cores",
+        "Because EDA simulators require shared Python heap memory",
+        "Because `ProcessPoolExecutor` cannot pass command-line arguments"
+      ],
+      "correct_index": 1,
+      "explanation": "While CPU-bound Python bytecode is serialized by the GIL, external OS processes launched via `subprocess` run independently in parallel while threads wait on I/O/completion."
+    }
+  ]
+}

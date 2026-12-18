@@ -1,0 +1,67 @@
+{
+  "week": 16,
+  "title": "Week 16: UVM Callbacks, Report Catchers & Heartbeat Watchdogs",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w16-q1",
+      "question": "What is a major architectural advantage of UVM callbacks over factory overrides?",
+      "options": [
+        "Callbacks do not require the target component to be registered with the UVM factory",
+        "Multiple independent callbacks can be stacked onto the same component instance simultaneously and dynamically added or removed during `run_phase`",
+        "Callbacks work automatically even if the VIP author never added `` `uvm_do_callbacks `` hooks",
+        "Callbacks execute in zero simulation time without consuming any CPU overhead"
+      ],
+      "correct_index": 1,
+      "explanation": "Factory overrides replace a class with a single subclass, making it hard to compose two orthogonal behaviors. Callbacks allow 0..N independent extensions to stack cleanly on the same component."
+    },
+    {
+      "id": "w16-q2",
+      "question": "In a negative error-injection test, why should a `uvm_report_catcher` count every demoted `UVM_ERROR` and verify the count in `check_phase`?",
+      "options": [
+        "Because `uvm_report_catcher` automatically re-throws errors if `caught_count` is not read",
+        "If an RTL bug prevents the DUT/checker from detecting the injected error, demoting errors without verifying the expected count would result in a silent false pass",
+        "To reset the UVM error quota before `report_phase`",
+        "Because `CAUGHT` only suppresses warnings, not errors"
+      ],
+      "correct_index": 1,
+      "explanation": "In negative testing, the absence of an expected error is itself a bug! Verifying `caught_count == expected_errors` in `check_phase` ensures the error condition actually occurred."
+    },
+    {
+      "id": "w16-q3",
+      "question": "Inside `uvm_report_catcher::catch()`, what is the difference between returning `CAUGHT` versus demoting severity via `set_severity(UVM_INFO)` and returning `THROW`?",
+      "options": [
+        "`CAUGHT` terminates the simulation immediately; `THROW` continues",
+        "`CAUGHT` suppresses the message completely so no further catchers or report handlers print it, whereas `set_severity(UVM_INFO)` + `THROW` passes the modified `UVM_INFO` message downstream to be logged",
+        "`THROW` increments the `UVM_ERROR` count even after `set_severity(UVM_INFO)`",
+        "There is no difference; both behave identically"
+      ],
+      "correct_index": 1,
+      "explanation": "Returning `CAUGHT` stops all further processing of the report message. Calling `set_severity(UVM_INFO)` and returning `THROW` lets the message continue through the reporting chain as a visible `UVM_INFO`."
+    },
+    {
+      "id": "w16-q4",
+      "question": "Which macro must be placed inside a component class declaration to enable callback registration for a specific `uvm_callback` base class?",
+      "options": [
+        "`` `uvm_field_object(cb) ``",
+        "`` `uvm_register_cb(COMP_TYPE, CB_TYPE) ``",
+        "`` `uvm_declare_p_sequencer(CB_TYPE) ``",
+        "`` `uvm_analysis_imp_decl(_cb) ``"
+      ],
+      "correct_index": 1,
+      "explanation": "`` `uvm_register_cb(COMP_TYPE, CB_TYPE) `` binds the callback type `CB_TYPE` to `COMP_TYPE` in the UVM callback registry."
+    },
+    {
+      "id": "w16-q5",
+      "question": "What problem does `uvm_heartbeat` solve in large SoC simulations?",
+      "options": [
+        "It synchronizes clock phase alignment between multiple `clocking` blocks",
+        "It detects deadlocked or stalled testbench/DUT components within a configurable time window rather than waiting for a long global test timeout",
+        "It automatically generates periodic reset pulses",
+        "It balances thread execution across multi-core simulators"
+      ],
+      "correct_index": 1,
+      "explanation": "`uvm_heartbeat` monitors periodic `uvm_event` triggers from registered components and triggers `UVM_FATAL` promptly if activity ceases."
+    }
+  ]
+}
