@@ -15,6 +15,8 @@ Write a SystemVerilog task `run_workers()` that:
 2. As soon as **any one** of the 4 workers finishes, immediately terminates **only** `worker_b()` (if it is still running), while allowing the other remaining workers to run to completion.
 3. Once all remaining workers have finished, prints `"ALL_DONE"`.
 
+**Named-block disable versus process-instance termination:** Explain the difference between `disable thread_B;`, targeting a named `begin : thread_B` block, and capturing `process p_b = process::self();` inside worker B and calling `p_b.kill()` through that handle. A named-block disable can terminate all active invocations of that named block when the task is re-entrant; a process handle targets only that specific thread instance and its descendants, not sibling threads or other invocations. Use per-invocation process-handle storage and ensure the handle has been captured before attempting termination.
+
 ### Problem 2: `disable fork` Collateral Damage
 Examine the code below inside a test sequence:
 ```systemverilog
@@ -49,3 +51,4 @@ Suppose a generator pushes transactions into `mailbox #(Txn) gen2drv = new(2);` 
 - [ ] Problem 3: Analyzed bounded-mailbox blocking behavior
 - [ ] Problem 3: Explained inspection with `peek()` versus consumption with `get()`
 - [ ] Reviewed answers against the lecture and submitted for tutor review
+- [ ] Problem 1: Explained named-block disable versus per-instance process termination under re-entrancy

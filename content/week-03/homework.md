@@ -52,6 +52,17 @@ end
 ```
 Does this code compile? If yes, what does it print at runtime and why?
 
+### Problem 4: SystemVerilog LRU Cache Using Class Handles & Associative Arrays (Real Interview Question)
+
+Implement a fixed-capacity `lru_cache` class in SystemVerilog supporting:
+
+1. `int get(int key)`: returns the value and marks the key Most Recently Used, or returns `-1` on a miss.
+2. `void put(int key, int value)`: inserts or updates a key and evicts the Least Recently Used key when exceeding `capacity`.
+
+Combine an associative array (`lru_node map[int]`) for O(1) key lookup with a doubly-linked list of `lru_node` objects using `prev` and `next` class handles and dummy `head`/`tail` sentinel nodes. Keep the map and list consistent through inserts, updates, promotions, and evictions.
+
+Discuss the lookup-complexity assumption: SystemVerilog specifies associative-array behavior, not a guaranteed O(1) implementation; actual lookup complexity depends on the simulator. Linked-list unlink/relink operations should use a constant number of handle updates.
+
 ## Checklist
 
 - [ ] Problem 1: Traced the exact console output
@@ -60,3 +71,5 @@ Does this code compile? If yes, what does it print at runtime and why?
 - [ ] Problem 2: Wrote a deep `clone()` that handles nested `MetaData`
 - [ ] Problem 3: Explained compilation and runtime behavior of the downcast
 - [ ] Reviewed answers against the lecture and submitted for tutor review
+- [ ] Problem 4: Implemented cache lookup, insertion, updates, and MRU promotion
+- [ ] Problem 4: Verified LRU eviction and map/list consistency using sentinel nodes

@@ -1,0 +1,67 @@
+{
+  "week": 9,
+  "title": "Week 9: Coverage Closure, Regression Triage & vPlan Execution",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w9-q1",
+      "question": "When triaging a large nightly regression with 60 failing tests, which failing seed should you debug first?",
+      "options": [
+        "The test with the highest random seed integer",
+        "The test that ran the longest wall-clock time",
+        "The failing test/seed with the earliest simulation timestamp to its first error signature",
+        "Whichever test failed on the final assertion at `$finish`"
+      ],
+      "correct_index": 2,
+      "explanation": "Debugging the failure with the shortest simulation time to the first error minimizes waveform size and isolates the root cause before downstream cascading errors occur."
+    },
+    {
+      "id": "w9-q2",
+      "question": "Which practice commonly breaks random seed reproducibility (`+ntb_random_seed`) in a SystemVerilog testbench?",
+      "options": [
+        "Calling `txn.randomize()` inside a `uvm_sequence`",
+        "Using global `$urandom` / `$random` calls or iterating over an associative array keyed by class object handles",
+        "Using `clocking` blocks with `#1step` input skews",
+        "Setting `option.per_instance = 1` in a `covergroup`"
+      ],
+      "correct_index": 1,
+      "explanation": "Global `$urandom` lacks per-thread hierarchical seeding stability, and class handles represent heap memory addresses that change across runs—causing associative arrays keyed by handles to iterate in non-deterministic order."
+    },
+    {
+      "id": "w9-q3",
+      "question": "Before waiving an uncovered RTL branch in code coverage as 'unreachable', what is the gold-standard verification practice?",
+      "options": [
+        "Delete the `else` branch from the RTL file",
+        "Verify via architectural analysis or formal unreachability analysis that no legal input sequence can reach the branch (ensuring it is not a hidden RTL bug)",
+        "Lower the target coverage threshold from 100% to 90%",
+        "Add an `illegal_bins` statement to the `covergroup`"
+      ],
+      "correct_index": 1,
+      "explanation": "Uncovered RTL branches often indicate a logic bug preventing a valid state from being entered. Engineers must verify true unreachability (ideally with formal tools) before approving an exclusion waiver."
+    },
+    {
+      "id": "w9-q4",
+      "question": "What is the primary purpose of a Verification Plan (vPlan)?",
+      "options": [
+        "To list all synthesis timing constraints for physical design",
+        "To map every specification feature to automated checkers and executable coverage metrics for objective tapeout sign-off",
+        "To replace the scoreboard with formal assertions",
+        "To configure simulator license queues"
+      ],
+      "correct_index": 1,
+      "explanation": "A vPlan establishes traceable accountability from every requirement in the design spec to its corresponding stimulus, automated checker, and coverage closure metric."
+    },
+    {
+      "id": "w9-q5",
+      "question": "Why is steering constrained-random weights (`dist`) preferred over writing only isolated directed tests when closing functional coverage holes?",
+      "options": [
+        "Directed tests cannot be run in regressions",
+        "Constrained-random steering exercises the target corner case alongside randomized background traffic and timing variations, exposing multi-feature interaction bugs",
+        "`dist` constraints automatically generate `ignore_bins`",
+        "Directed tests do not increment `covergroup` counters"
+      ],
+      "correct_index": 1,
+      "explanation": "Purely directed tests often hold surrounding signals idle, whereas weighted constrained-random tests reach the corner case under realistic concurrent activity."
+    }
+  ]
+}

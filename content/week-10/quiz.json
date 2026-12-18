@@ -1,0 +1,67 @@
+{
+  "week": 10,
+  "title": "Week 10: UVM Architecture, Phasing & Objection Mechanisms",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w10-q1",
+      "question": "In what order do `build_phase`, `connect_phase`, and `report_phase` traverse the UVM component hierarchy?",
+      "options": [
+        "All three execute top-down from `uvm_test` to leaf components",
+        "`build_phase` executes top-down; `connect_phase` and `report_phase` execute bottom-up",
+        "`build_phase` executes bottom-up; `connect_phase` executes top-down; `report_phase` executes in parallel",
+        "All three execute in parallel across all components"
+      ],
+      "correct_index": 1,
+      "explanation": "`build_phase` runs top-down so parent components can configure child settings via `uvm_config_db` before children are built. `connect_phase` and `report_phase` run bottom-up."
+    },
+    {
+      "id": "w10-q2",
+      "question": "Why are `uvm_component` constructors required to accept `(string name, uvm_component parent)` whereas `uvm_object` constructors only accept `(string name)`?",
+      "options": [
+        "`uvm_component` instances are linked into a persistent hierarchical tree rooted at `uvm_top`, whereas `uvm_object` instances are transient data objects without a fixed hierarchy",
+        "`uvm_object` does not support the UVM factory",
+        "`uvm_component` cannot be registered with `` `uvm_component_utils `` without a parent pointer",
+        "Only `uvm_component` supports `uvm_config_db::get()`"
+      ],
+      "correct_index": 0,
+      "explanation": "`uvm_component` objects form the static structural testbench hierarchy (`uvm_test` -> `uvm_env` -> `uvm_agent` -> `uvm_driver`), requiring a parent handle to register in the tree."
+    },
+    {
+      "id": "w10-q3",
+      "question": "What happens if NO component raises an objection during `run_phase`?",
+      "options": [
+        "The simulation runs until `$finish` is called in `tb_top`",
+        "UVM immediately terminates `run_phase` at time `0ns` and advances to `extract_phase`",
+        "UVM throws a `UVM_FATAL` error for missing objections",
+        "Only `uvm_driver` components execute `run_phase`"
+      ],
+      "correct_index": 1,
+      "explanation": "In UVM, `run_phase` continues only while at least one raised objection remains active. With zero objections raised, `run_phase` exits immediately at `0ns`."
+    },
+    {
+      "id": "w10-q4",
+      "question": "Why is raising and dropping objections inside every `uvm_sequence_item` or inside a `uvm_monitor` considered a bad practice?",
+      "options": [
+        "Monitors do not have access to the `phase` argument in `run_phase`",
+        "Frequent raise/drop calls add heavy runtime overhead and can cause premature test termination during idle gaps between transactions",
+        "Calling `raise_objection` inside a monitor disables `uvm_analysis_port` writes",
+        "Objections can only be raised inside `build_phase`"
+      ],
+      "correct_index": 1,
+      "explanation": "Objections should be raised and dropped at the coarse test or top-level virtual sequence boundary (with a drain time if needed), not per-transaction."
+    },
+    {
+      "id": "w10-q5",
+      "question": "Which simulator command-line plusarg prints detailed timestamps and component paths whenever UVM objections are raised or dropped?",
+      "options": [
+        "`+UVM_PHASE_TRACE`",
+        "`+UVM_OBJECTION_TRACE`",
+        "`+UVM_CONFIG_DB_TRACE`",
+        "`+UVM_VERBOSITY=UVM_DEBUG`"
+      ],
+      "correct_index": 1,
+      "explanation": "`+UVM_OBJECTION_TRACE` logs every `raise_objection` and `drop_objection` call along with the remaining objection count, making hung simulations easy to debug."
+    }
+  ]
+}

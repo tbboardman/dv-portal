@@ -1,0 +1,67 @@
+{
+  "week": 6,
+  "title": "Week 6: Immediate & Concurrent SystemVerilog Assertions",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w6-q1",
+      "question": "In which SystemVerilog simulation region do concurrent assertions sample signal values?",
+      "options": [
+        "Active region",
+        "NBA (Non-Blocking Assignment) region",
+        "Preponed region",
+        "Re-Active region"
+      ],
+      "correct_index": 2,
+      "explanation": "Concurrent assertions sample variable values in the Preponed region (prior to any Active/NBA RTL updates on that clock edge) and evaluate in the Observed region."
+    },
+    {
+      "id": "w6-q2",
+      "question": "What is the exact difference between overlapped implication (`|->`) and non-overlapped implication (`|=>`)?",
+      "options": [
+        "`|->` is used for immediate assertions; `|=>` is used for concurrent assertions",
+        "`|->` evaluates the consequent starting on the same clock cycle the antecedent matches; `|=>` starts evaluating the consequent one clock cycle later",
+        "`|=>` disables vacuous passes, whereas `|->` allows vacuous passes",
+        "`|->` checks combinational logic; `|=>` checks asynchronous resets"
+      ],
+      "correct_index": 1,
+      "explanation": "`A |-> B` checks `B` starting in the same cycle `A` succeeds. `A |=> B` is shorthand for `A |-> ##1 B`, starting `B` on the next clock edge."
+    },
+    {
+      "id": "w6-q3",
+      "question": "What does a 'vacuous pass' mean in SystemVerilog Assertions, and how do you guard against relying on vacuous passes?",
+      "options": [
+        "The assertion failed during reset; guard with `disable iff`",
+        "The antecedent expression never evaluated to true, causing the implication to pass without ever testing the consequent; guard with a matching `cover property`",
+        "The consequent evaluated to `1'bx`; guard with `$isunknown()`",
+        "The simulation ended before a `##[1:$]` delay completed; guard with `strong()`"
+      ],
+      "correct_index": 1,
+      "explanation": "In Boolean logic, `false -> anything` is always true. If an assertion's antecedent never triggers, the assertion passes vacuously—so pairing it with `cover property` proves the scenario was actually exercised."
+    },
+    {
+      "id": "w6-q4",
+      "question": "How does goto repetition (`sig[->2]`) differ from non-consecutive repetition (`sig[=2]`)?",
+      "options": [
+        "`sig[->2]` requires `sig` to be high on 2 consecutive cycles, whereas `sig[=2]` allows gaps",
+        "`sig[->2]` completes on the exact cycle of the 2nd occurrence of `sig`, whereas `sig[=2]` allows additional cycles with `sig == 0` after the 2nd occurrence",
+        "`sig[->2]` can only be used in `cover property` blocks",
+        "There is no functional difference between `[->2]` and `[=2]`"
+      ],
+      "correct_index": 1,
+      "explanation": "Goto repetition (`[->N]`) matches tightly on the N-th occurrence of the signal, making `sig[->1] ##1 next_sig` match `next_sig` on the cycle immediately following `sig`."
+    },
+    {
+      "id": "w6-q5",
+      "question": "Why are immediate assertions (`assert (expr);`) excluded from formal verification?",
+      "options": [
+        "Immediate assertions cannot use the `else` branch",
+        "Immediate assertions are procedural statements lacking clock-edge temporal semantics and Preponed sampling required by formal model checkers",
+        "Immediate assertions only work on 2-state `bit` variables",
+        "Formal tools only support `assume` statements, never `assert`"
+      ],
+      "correct_index": 1,
+      "explanation": "Formal verification engines analyze cycle-by-cycle state transitions across clocked properties, whereas immediate assertions execute procedurally without temporal clock semantics."
+    }
+  ]
+}

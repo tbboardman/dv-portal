@@ -1,0 +1,67 @@
+{
+  "week": 14,
+  "title": "Week 14: Virtual Sequencers, Virtual Sequences & Multi-Agent Coordination",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w14-q1",
+      "question": "What happens if a virtual sequence calls `start_item(req)` directly on a `uvm_virtual_sequencer`?",
+      "options": [
+        "It broadcasts `req` to all sub-sequencers automatically",
+        "It blocks/hangs indefinitely because a virtual sequencer is not connected to any `uvm_driver` to pull the item",
+        "It executes `req` in zero simulation time",
+        "It triggers a compile error because `uvm_virtual_sequencer` lacks `start_item`"
+      ],
+      "correct_index": 1,
+      "explanation": "A virtual sequencer has no driver attached to its `seq_item_export`. Virtual sequences must orchestrate sub-sequences (`sub_seq.start(p_sequencer.agent_sqr, this)`) rather than sending items directly."
+    },
+    {
+      "id": "w14-q2",
+      "question": "How does `p_sequencer` differ from `m_sequencer` inside a `uvm_sequence`?",
+      "options": [
+        "`m_sequencer` is a `static` handle; `p_sequencer` is `local`",
+        "`m_sequencer` is the generic `uvm_sequencer_base` handle built into every sequence, whereas `p_sequencer` is a user-typed handle declared via `` `uvm_declare_p_sequencer `` and downcast via `$cast`",
+        "`p_sequencer` is only valid in `build_phase`",
+        "There is no difference; they have identical types"
+      ],
+      "correct_index": 1,
+      "explanation": "`m_sequencer` has base type `uvm_sequencer_base`, which cannot directly access custom sub-sequencer fields. `` `uvm_declare_p_sequencer(T) `` creates a `T p_sequencer` handle and `$cast`s `m_sequencer` into it."
+    },
+    {
+      "id": "w14-q3",
+      "question": "When starting a sub-sequence from inside a virtual sequence (`sub_seq.start(target_sqr, this)`), why is passing `this` as the second argument recommended?",
+      "options": [
+        "It forces `sub_seq` to bypass `uvm_factory` overrides",
+        "It registers the parent-child sequence relationship so priority, `grab()`/`lock()` permissions, and `kill()` propagate properly",
+        "It automatically raises an objection on `uvm_test_top`",
+        "It converts `target_sqr` into a `uvm_virtual_sequencer`"
+      ],
+      "correct_index": 1,
+      "explanation": "Passing `this` sets `parent_sequence` on `sub_seq`, preserving sequence hierarchy for arbitration priority, lock/grab ownership, and clean thread termination."
+    },
+    {
+      "id": "w14-q4",
+      "question": "Where should the sub-sequencer handles inside a `uvm_virtual_sequencer` be assigned?",
+      "options": [
+        "Constructed via `::type_id::create()` inside `virtual_sequencer::build_phase`",
+        "Assigned as references to the existing agent sequencers inside `env::connect_phase`",
+        "Passed via `uvm_config_db` inside `run_phase`",
+        "Hardcoded inside `tb_top` using hierarchical paths"
+      ],
+      "correct_index": 1,
+      "explanation": "`uvm_virtual_sequencer` must NOT create duplicate sequencers; it holds references pointed to the real agent sequencers inside `env::connect_phase`."
+    },
+    {
+      "id": "w14-q5",
+      "question": "What happens if a virtual sequence using `` `uvm_declare_p_sequencer(my_vsqr) `` is started with `vseq.start(null)`?",
+      "options": [
+        "It automatically finds `my_vsqr` via `uvm_root`",
+        "`$cast(p_sequencer, m_sequencer)` fails or leaves `p_sequencer` `null`, triggering a fatal error / null-handle dereference when `p_sequencer` is accessed",
+        "It runs cleanly using `m_sequencer` instead",
+        "It fails to compile"
+      ],
+      "correct_index": 1,
+      "explanation": "Because `` `uvm_declare_p_sequencer `` relies on casting `m_sequencer` to `my_vsqr`, starting the sequence on `null` sets `m_sequencer = null` and fails the `$cast` check."
+    }
+  ]
+}

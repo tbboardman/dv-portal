@@ -1,0 +1,67 @@
+{
+  "week": 8,
+  "title": "Week 8: Functional Coverage — Covergroups, Bins & Cross Coverage",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w8-q1",
+      "question": "What is the difference between `bins a = {[0:3]};` and `bins a[] = {[0:3]};` inside a `coverpoint`?",
+      "options": [
+        "There is no difference; both create 4 separate coverage bins",
+        "`bins a = {[0:3]};` creates 1 single bin (100% covered as soon as ANY one of 0..3 is hit), whereas `bins a[] = {[0:3]};` creates 4 individual bins that must all be hit",
+        "`bins a[]` is an `illegal_bins` shorthand",
+        "`bins a = {[0:3]};` only samples on `posedge clk`"
+      ],
+      "correct_index": 1,
+      "explanation": "Omitting `[]` groups the entire value range into a single scalar bin—meaning hitting just one value marks the bin 100% covered. Adding `[]` creates an array of individual bins."
+    },
+    {
+      "id": "w8-q2",
+      "question": "How do `ignore_bins` and `illegal_bins` differ when their specified values are sampled during simulation?",
+      "options": [
+        "`ignore_bins` excludes values from the coverage calculation without error; `illegal_bins` excludes them AND flags a runtime simulation error if hit",
+        "`illegal_bins` only logs a warning at `$finish`; `ignore_bins` terminates simulation immediately",
+        "`ignore_bins` works only on `cross` coverage; `illegal_bins` works only on `coverpoint`s",
+        "Both report runtime errors, but `illegal_bins` stops the clock"
+      ],
+      "correct_index": 0,
+      "explanation": "`ignore_bins` removes unreachable or out-of-scope bins from the denominator cleanly, whereas `illegal_bins` acts as a built-in checker that triggers an error whenever forbidden values occur."
+    },
+    {
+      "id": "w8-q3",
+      "question": "Why should you set `option.per_instance = 1;` inside a `covergroup` that is instantiated inside multiple interface agents?",
+      "options": [
+        "It prevents `illegal_bins` from triggering during reset",
+        "By default, simulators merge coverage across all instances of a `covergroup` type; `per_instance = 1` tracks and reports each instance's coverage separately",
+        "It disables `option.auto_bin_max` globally",
+        "It allows calling `.sample()` without arguments"
+      ],
+      "correct_index": 1,
+      "explanation": "Without `option.per_instance = 1`, if Agent 0 hits reads and Agent 1 hits writes, their merged type coverage reports 100% even though neither agent tested both operations."
+    },
+    {
+      "id": "w8-q4",
+      "question": "If a design achieves 100% RTL code coverage (line, branch, toggle, FSM) but only 65% functional coverage, what is the most likely root cause?",
+      "options": [
+        "The simulator failed to merge `.ucdb` coverage databases",
+        "The testbench exercised existing RTL lines, but either required specification scenarios/combinations were never stimulated or the RTL is missing functionality",
+        "`option.auto_bin_max` was set too low",
+        "Clocking blocks prevented signals from toggling"
+      ],
+      "correct_index": 1,
+      "explanation": "Code coverage only measures the RTL that was written. High code coverage paired with low functional coverage typically reveals untested spec combinations or missing RTL features."
+    },
+    {
+      "id": "w8-q5",
+      "question": "What does `coverpoint state iff (rst_n);` do during simulation?",
+      "options": [
+        "It resets all coverage bins back to 0 whenever `rst_n` goes low",
+        "It prevents the `coverpoint` from sampling bins while `rst_n` is `0`",
+        "It converts `state` into a 2-state `bit` type",
+        "It triggers an `illegal_bins` error if `rst_n` is `0`"
+      ],
+      "correct_index": 1,
+      "explanation": "The `iff (condition)` guard on a `coverpoint` or `cross` gates sampling so transitional or uninitialized values during reset are not recorded."
+    }
+  ]
+}
