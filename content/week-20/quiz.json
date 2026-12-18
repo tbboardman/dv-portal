@@ -1,0 +1,67 @@
+{
+  "week": 20,
+  "title": "Week 20: PCIe & High-Speed Serial Link Verification Fundamentals",
+  "time_limit_minutes": 15,
+  "questions": [
+    {
+      "id": "w20-q1",
+      "question": "Which PCIe transaction type is 'Posted' and therefore expects NO Completion TLP (`Cpl` / `CplD`) from the target?",
+      "options": [
+        "Memory Read (`MRd`)",
+        "Configuration Read (`CfgRd0`)",
+        "Memory Write (`MWr`)",
+        "I/O Write (`IOWr`)"
+      ],
+      "correct_index": 2,
+      "explanation": "Memory Writes (`MWr`) and Messages (`Msg`/`MsgD`) are Posted transactions—the requester does not wait for a completion TLP. Memory Reads, I/O operations, and Config operations are all Non-Posted."
+    },
+    {
+      "id": "w20-q2",
+      "question": "According to PCIe transaction ordering rules, why must Posted Memory Writes (`MWr`) be allowed to pass stalled Non-Posted Memory Reads (`MRd`)?",
+      "options": [
+        "Because `MWr` packets never consume Flow Control credits",
+        "To prevent protocol deadlock when a target cannot return a Completion (`CplD`) for an `MRd` until an earlier `MWr` drains to memory",
+        "Because `MWr` packets bypass the Data Link Layer LCRC check",
+        "Because `MRd` packets do not carry a `Requester_ID`"
+      ],
+      "correct_index": 1,
+      "explanation": "If a blocked `MRd` prevented a subsequent `MWr` from reaching memory, and the `MRd`'s completion depended on that `MWr` completing first, a circular credit/ordering deadlock would occur."
+    },
+    {
+      "id": "w20-q3",
+      "question": "Which PCIe layer is responsible for Sequence Numbers, 32-bit LCRC checking, and ACK/NAK Replay Buffer retransmission?",
+      "options": [
+        "Transaction Layer",
+        "Data Link Layer (DLL)",
+        "Physical Layer (PHY)",
+        "Software PCI Configuration Space"
+      ],
+      "correct_index": 1,
+      "explanation": "The Data Link Layer wraps TLPs with a 12-bit Sequence Number and 32-bit LCRC, exchanging ACK/NAK DLLPs to guarantee reliable link delivery."
+    },
+    {
+      "id": "w20-q4",
+      "question": "When a 256-byte `MRd` is returned as two 128-byte `CplD` split completions, what is the `Byte_Count` field value in the FIRST `CplD` header?",
+      "options": [
+        "`128` (bytes in the current packet only)",
+        "`256` (total remaining bytes of the read request, including the current packet)",
+        "`64` (remaining bytes after the current packet)",
+        "`0` (indicating split completion mode)"
+      ],
+      "correct_index": 1,
+      "explanation": "In PCIe `CplD` headers, `Byte_Count` indicates the total number of bytes remaining to complete the `MRd` *including* the bytes carried in the current `CplD` packet (`256` for Packet 1, `128` for Packet 2)."
+    },
+    {
+      "id": "w20-q5",
+      "question": "In the PCIe LTSSM, what is the normal operational state in which TLPs and DLLPs are actively transmitted?",
+      "options": [
+        "`Detect`",
+        "`Polling`",
+        "`Configuration`",
+        "`L0`"
+      ],
+      "correct_index": 3,
+      "explanation": "After `Detect` -> `Polling` -> `Configuration` complete lane polarity, symbol lock, and width/lane assignment, the link enters `L0` for normal packet transfer."
+    }
+  ]
+}
