@@ -1,7 +1,7 @@
 ---
 week: 10
 phase: "CH3: UVM CORE"
-title: "Homework: UVM Phasing Order, Objections & Drain Time"
+title: "Homework: UVM Base Classes, Component Roles & Boot Flow"
 estimated_hours: 2
 ---
 
@@ -9,32 +9,25 @@ estimated_hours: 2
 
 Write out your solutions by hand or in a blank `.sv` file, then paste your answers into our tutor session for review.
 
-### Problem 1: Top-Down vs. Bottom-Up Phase Reasoning
-1. Why must `build_phase` execute **top-down** while `connect_phase` executes **bottom-up**? Give a concrete architectural reason for each.
-2. Suppose `my_env` has two child agents `ag_0` and `ag_1`. In what order do `my_test::build_phase`, `my_env::build_phase`, `ag_0::build_phase`, `ag_0::connect_phase`, and `my_env::connect_phase` execute?
+### Problem 1: `uvm_object` vs. `uvm_component` Architecture
+1. Why does `uvm_driver` inherit from `uvm_component` while `uvm_sequence` and `uvm_sequence_item` inherit from `uvm_object`? Give **three concrete technical differences** between the two base classes.
+2. What is `uvm_top` (`uvm_root`), and what fixed instance name does UVM assign to the top-level test instantiated by `run_test()`?
 
-### Problem 2: Diagnosing Premature Test Termination & Hung Objections
-1. A test starts a sequence on `sqr` inside `run_phase`, and the DUT has a 12-cycle pipeline latency. The last transaction is driven onto the pins at `1000ns`, and `seq.start(sqr)` returns at `1000ns`, immediately calling `phase.drop_objection(this)`. The scoreboard reports: `"ERROR: 1 expected transaction still pending at end of simulation!"` Explain why this happened and show **two clean ways** to fix it.
-2. Your nightly regression hits a watchdog timeout at `10ms` with no `UVM_ERROR` printed before timeout. What plusarg do you pass to diagnose whether a dropped objection was missed, and what exact output do you look for?
+### Problem 2: `UVM_ACTIVE` vs. `UVM_PASSIVE` Agent Design
+You are verifying a FIFO controller with an **ingress write interface** (`wr_if`) driven by your testbench and an **egress read interface** (`rd_if`) connected to an internal RTL consumer block.
+1. Which agent should be configured as `UVM_ACTIVE` and which as `UVM_PASSIVE`?
+2. List the exact child components instantiated inside a `uvm_agent` in each mode, and explain why `uvm_monitor` must **never** drive signals on `virtual interface`.
 
-### Problem 3: `uvm_component` vs. `uvm_object` Constructor Trap
-Spot the two compilation/elaboration bugs in the UVM component below:
-```systemverilog
-class bad_monitor extends uvm_monitor;
-  `uvm_object_utils(bad_monitor)
-
-  function new(string name = "bad_monitor");
-    super.new(name);
-  endfunction
-endclass
-```
+### Problem 3: Custom `do_copy()` and `do_compare()` Implementation
+Write a complete `uvm_sequence_item` class `uart_frame` containing `rand bit [7:0] data;`, `rand bit parity_en;`, and `bit frame_err;` (status field), including clean `do_copy()`, `do_compare()`, and `convert2string()` methods without using `` `uvm_field_* `` macros.
 
 ## Checklist
 
-- [ ] Problem 1: Explained architectural reasons for build and connect traversal order
-- [ ] Problem 1: Ordered the listed test, environment, and agent phase callbacks
-- [ ] Problem 2: Explained why the pipelined transaction remains pending at test termination
-- [ ] Problem 2: Proposed two clean ways to allow pending transactions to complete
-- [ ] Problem 2: Identified the objection-tracing plusarg and the evidence to inspect
-- [ ] Problem 3: Identified both component registration and constructor bugs
+- [ ] Problem 1: Explained why the driver is a component while sequences and transactions are objects
+- [ ] Problem 1: Listed three concrete differences between `uvm_object` and `uvm_component`
+- [ ] Problem 1: Identified `uvm_top`/`uvm_root` and the fixed top-level test instance name
+- [ ] Problem 2: Assigned `UVM_ACTIVE` and `UVM_PASSIVE` to the correct interfaces
+- [ ] Problem 2: Listed the child components instantiated in each agent mode
+- [ ] Problem 2: Explained why the monitor must never drive the virtual interface
+- [ ] Problem 3: Implemented `uart_frame` with `do_copy()`, `do_compare()`, and `convert2string()`
 - [ ] Reviewed answers against the lecture and submitted for tutor review

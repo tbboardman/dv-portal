@@ -1,67 +1,67 @@
 {
   "week": 11,
-  "title": "Week 11: UVM Factory Overrides & uvm_config_db",
+  "title": "Week 11: UVM Phasing, Objections & uvm_config_db Architecture",
   "time_limit_minutes": 15,
   "questions": [
     {
       "id": "w11-q1",
-      "question": "What happens if you instantiate a UVM transaction or component using `new()` instead of `::type_id::create()`?",
+      "question": "In what order do `build_phase`, `connect_phase`, and `check_phase` execute across the UVM component hierarchy?",
       "options": [
-        "It triggers a compile-time UVM factory error",
-        "It bypasses the UVM factory completely, preventing any type or instance overrides from taking effect",
-        "It automatically registers the object in `uvm_config_db`",
-        "It constructs the object in `connect_phase` instead of `build_phase`"
+        "`build_phase` is bottom-up; `connect_phase` is top-down; `check_phase` is top-down",
+        "`build_phase` is top-down; `connect_phase` is bottom-up; `check_phase` is bottom-up",
+        "All three execute top-down",
+        "All three execute in parallel like `run_phase`"
       ],
       "correct_index": 1,
-      "explanation": "`::type_id::create()` consults `uvm_factory` for active type or instance overrides before allocating an object. Calling `new()` directly ignores all factory overrides."
+      "explanation": "`build_phase` runs top-down so parents can configure children before children construct sub-components; `connect_phase` and `check_phase` run bottom-up so leaf ports and queues are ready before parents inspect them."
     },
     {
       "id": "w11-q2",
-      "question": "If both a type override and an instance override match a component being created via `::type_id::create()`, which one wins?",
+      "question": "What happens if a UVM test starts a sequence inside `run_phase` without raising any objection (`phase.raise_objection(this)`)?",
       "options": [
-        "The type override always wins",
-        "The instance override wins because instance overrides have higher precedence than type overrides",
-        "Whichever override was registered last in `run_phase` wins",
-        "The factory throws a `UVM_FATAL` conflict error"
+        "UVM automatically raises an objection whenever `seq.start()` is called",
+        "`run_phase` terminates at `0ns` because the raised objection count is zero, killing the sequence before it executes",
+        "The simulation runs until `$finish` is called manually",
+        "UVM issues a `UVM_FATAL` error before `run_phase` starts"
       ],
       "correct_index": 1,
-      "explanation": "Instance overrides target specific hierarchical paths and always take precedence over global type overrides."
+      "explanation": "When no objections are raised at the start of `run_phase`, UVM immediately ends `run_phase` at `0ns` and jumps to `extract_phase`."
     },
     {
       "id": "w11-q3",
-      "question": "During `build_phase`, `uvm_test` calls `uvm_config_db#(int)::set(this, \"env.ag\", \"mode\", 1)` and `uvm_env` later calls `uvm_config_db#(int)::set(this, \"ag\", \"mode\", 2)`. What value does `ag` get in its `build_phase`?",
+      "question": "During `build_phase`, both `uvm_test_top` and `uvm_test_top.env` call `uvm_config_db#(int)::set(...)` targeting the same `agent.timeout` field. Which value wins?",
       "options": [
-        "`2`, because `uvm_env::build_phase` ran more recently",
-        "`1`, because during `build_phase` calls from higher components in the hierarchy take precedence over lower components",
-        "`0`, because conflicting `set()` calls cancel out",
-        "A runtime fatal error occurs"
+        "The `env` value wins because `env` is closer to `agent`",
+        "The `uvm_test_top` value wins because higher hierarchical components take precedence during top-down `build_phase`",
+        "Whichever `set()` call has the larger integer value",
+        "UVM throws a `UVM_WARNING` and uses `0`"
       ],
       "correct_index": 1,
-      "explanation": "During `build_phase` (top-down), `uvm_config_db` resolves precedence by hierarchy depth—higher-level components (`uvm_test`) override lower-level components (`uvm_env`). Outside `build_phase`, last write wins."
+      "explanation": "During `build_phase`, `uvm_config_db` gives highest precedence to components closest to `uvm_root` (`uvm_test_top` > `env` > `agent`) so testcases can override environment defaults."
     },
     {
       "id": "w11-q4",
-      "question": "Why does `uvm_config_db#(virtual my_if #(64))::set(...)` fail to match `uvm_config_db#(virtual my_if #(32))::get(...)` even when the instance path and field name are identical?",
+      "question": "Why is calling `phase.phase_done.set_drain_time(this, 100ns)` important in pipelined DUT verification?",
       "options": [
-        "`uvm_config_db` does not support parameterized virtual interfaces",
-        "`uvm_config_db#(T)` is a parameterized class where each parameter specialization creates a completely distinct type table",
-        "Wildcards `*` cannot be used with parameterized interfaces",
-        "`virtual my_if` can only be retrieved in `connect_phase`"
+        "It speeds up clock frequency by 100x during shutdown",
+        "It keeps `run_phase` alive for `100ns` after the last objection is dropped so in-flight transactions inside the DUT can propagate to the output monitor and scoreboard",
+        "It delays `build_phase` until `100ns`",
+        "It disables `uvm_heartbeat` during reset"
       ],
       "correct_index": 1,
-      "explanation": "In SystemVerilog, `uvm_config_db#(T1)` and `uvm_config_db#(T2)` are separate static class specializations. The type parameter `T` in `set()` and `get()` must match identically."
+      "explanation": "When stimulus finishes and drops its objection, packets still inside DUT pipeline stages need extra clock cycles to exit and get checked by the scoreboard."
     },
     {
       "id": "w11-q5",
-      "question": "Which simulator plusarg logs all `uvm_config_db::set()` and `uvm_config_db::get()` calls along with their hierarchical paths and lookup results?",
+      "question": "Which simulator command-line plusarg prints every `raise_objection` and `drop_objection` event to help debug a hung simulation?",
       "options": [
-        "`+UVM_FACTORY_TRACE`",
         "`+UVM_CONFIG_DB_TRACE`",
-        "`+UVM_RESOURCE_DUMP`",
-        "`+UVM_PHASE_TRACE`"
+        "`+UVM_OBJECTION_TRACE`",
+        "`+UVM_FACTORY_TRACE`",
+        "`+UVM_DUMP_OBJ`"
       ],
       "correct_index": 1,
-      "explanation": "`+UVM_CONFIG_DB_TRACE` prints every `set` and `get` operation (including caller, target path, field name, type, and success/failure), making typo and type-mismatch debugging effortless."
+      "explanation": "`+UVM_OBJECTION_TRACE` logs every objection raise/drop with hierarchical source and current objection counts."
     }
   ]
 }

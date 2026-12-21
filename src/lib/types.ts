@@ -30,6 +30,8 @@ export type Frontmatter = {
 
 export type RenderedDoc = Frontmatter & { kind: DocKind; html: string };
 
+export type ReferencePage = { title: string; html: string };
+
 export type QuizQuestion = {
   id: string;
   question: string;

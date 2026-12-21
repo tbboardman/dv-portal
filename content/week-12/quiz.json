@@ -1,67 +1,67 @@
 {
   "week": 12,
-  "title": "Week 12: UVM Sequencer-Driver Handshake & Sequence Layering",
+  "title": "Week 12: UVM Factory Overrides, Sequence Items, Sequences & Sequencers",
   "time_limit_minutes": 15,
   "questions": [
     {
       "id": "w12-q1",
-      "question": "In the standard non-pipelined UVM sequence-driver handshake, what unblocks `finish_item(req)` inside the sequence?",
+      "question": "Why does UVM require constructing objects and components with `::type_id::create()` instead of SystemVerilog's built-in `new()` constructor?",
       "options": [
-        "The driver calling `seq_item_port.get_next_item(req)`",
-        "The driver calling `seq_item_port.item_done()`",
-        "The sequencer completing arbitration",
-        "The monitor writing to `uvm_analysis_port`"
+        "`new()` cannot allocate dynamic memory on the heap",
+        "`::type_id::create()` queries the UVM Factory lookup table so tests can substitute derived classes via type or instance overrides without modifying VIP code",
+        "`new()` automatically registers classes with `uvm_config_db`",
+        "`::type_id::create()` runs only during `run_phase`"
       ],
       "correct_index": 1,
-      "explanation": "`start_item(req)` unblocks when the driver calls `get_next_item(req)`, whereas `finish_item(req)` blocks until the driver finishes driving the pins and calls `item_done()`."
+      "explanation": "Calling `new()` directly hardcodes the concrete class type at compile time, bypassing the UVM Factory override registry."
     },
     {
       "id": "w12-q2",
-      "question": "Why is calling `start_item(req)`, then `req.randomize()`, then `finish_item(req)` preferred over randomizing `req` before `start_item(req)`?",
+      "question": "Why is randomizing a transaction AFTER `start_item(req)` and BEFORE `finish_item(req)` considered best practice?",
       "options": [
-        "`start_item()` resets all `rand` properties to `0`",
-        "Randomizing after `start_item()` returns performs 'late randomization' right when the sequencer grants bus access, ensuring constraints reflect current DUT state",
-        "Calling `randomize()` before `start_item()` bypasses `uvm_factory` overrides",
-        "`finish_item()` ignores constraints evaluated before `start_item()`"
+        "`start_item(req)` allocates memory for `req`",
+        "`start_item(req)` blocks until the sequencer grants arbitration and the driver is ready, ensuring constraints sample the freshest simulation state (late randomization)",
+        "`req.randomize()` fails with a compile error if called before `start_item()`",
+        "It prevents the UVM factory from overriding `req`"
       ],
       "correct_index": 1,
-      "explanation": "Because `start_item()` can block while waiting for sequencer arbitration, randomizing after `start_item()` ensures constraint evaluation happens at the exact simulation time the transaction is executed."
+      "explanation": "Late randomization between `start_item()` and `finish_item()` guarantees that state-dependent constraints reflect the exact cycle the driver accepts the transaction."
     },
     {
       "id": "w12-q3",
-      "question": "What happens if a driver calls `seq_item_port.put_response(rsp)` for 20 transactions, but the sequence never calls `get_response(rsp)`?",
+      "question": "What is the key difference between `sequencer.lock(seq)` and `sequencer.grab(seq)` when multiple sequences are contending for a sequencer?",
       "options": [
-        "Old responses are silently overwritten in the sequencer",
-        "UVM triggers a `UVM_ERROR` once the sequencer's default 8-entry response queue overflows",
-        "`put_response()` blocks the driver until `get_response()` is called",
-        "The test terminates early at transaction 8"
+        "`lock()` works across all sequencers in `uvm_env`; `grab()` only affects one sequencer",
+        "`lock()` enters the normal arbitration queue in FIFO order, whereas `grab()` jumps immediately to the front of the arbitration queue ahead of already-waiting sequences",
+        "`grab()` automatically aborts the transaction currently executing in the driver",
+        "There is no difference; they are aliases"
       ],
       "correct_index": 1,
-      "explanation": "`uvm_sequencer` maintains a response FIFO with a default depth of 8. Unretrieved responses accumulate until the 9th `put_response()` triggers a `Response queue overflow` error."
+      "explanation": "Both grant exclusive sequencer access once acquired, but `grab()` bypasses normal queue waiting to acquire the sequencer as soon as the current driver transaction finishes."
     },
     {
       "id": "w12-q4",
-      "question": "How does `sequencer.grab(this)` differ from `sequencer.lock(this)` when multiple sequences are competing for the sequencer?",
+      "question": "Which statement accurately describes the relationship between `uvm_sequence_item`, `uvm_sequence`, and `uvm_sequencer`?",
       "options": [
-        "`grab()` waits in normal arbitration order; `lock()` cuts to the front of the queue",
-        "`grab()` cuts immediately to the front of the arbitration queue (preempting waiting sequences), whereas `lock()` waits its turn in the normal arbitration queue before acquiring exclusive access",
-        "`lock()` works across multiple sequencers; `grab()` works on one",
-        "There is no difference; `grab()` is a deprecated alias for `lock()`"
+        "`uvm_sequencer` drives DUT pins directly while `uvm_driver` arbitrates sequences",
+        "`uvm_sequence_item` holds transaction data, `uvm_sequence` procedurally generates streams of items in `body()`, and `uvm_sequencer` arbitrates multiple sequences and routes items to `uvm_driver`",
+        "`uvm_sequence` is a `uvm_component` instantiated in `build_phase`",
+        "`uvm_sequence_item` contains `task body()`"
       ],
       "correct_index": 1,
-      "explanation": "`lock()` queues behind existing arbitration requests and takes exclusive control when its turn arrives, whereas `grab()` jumps ahead of all queued requests immediately."
+      "explanation": "`uvm_sequence_item` (data) and `uvm_sequence` (stimulus generator) are transient `uvm_object`s, while `uvm_sequencer` is the static `uvm_component` that arbitrates and routes items to `uvm_driver`."
     },
     {
       "id": "w12-q5",
-      "question": "Which method must a pipelined driver call on a newly created `rsp` object before sending it back via `put_response(rsp)` so UVM routes it to the originating sequence?",
+      "question": "In a sequence executing `start_item(req)` followed by `finish_item(req)`, what unblocks `finish_item(req)`?",
       "options": [
-        "`rsp.copy(req)`",
-        "`rsp.set_id_info(req)`",
-        "`rsp.set_sequencer(m_sequencer)`",
-        "`rsp.do_pack()`"
+        "The monitor calling `analysis_port.write(req)`",
+        "The driver calling `seq_item_port.item_done()` (or `put_response()`)",
+        "The sequencer calling `req.print()`",
+        "The end of `build_phase`"
       ],
       "correct_index": 1,
-      "explanation": "`rsp.set_id_info(req)` copies both `transaction_id` and `sequence_id` from `req` to `rsp`, allowing `uvm_sequencer` to route the response back to the exact sequence that issued `req`."
+      "explanation": "`finish_item(req)` sends the item to the driver and blocks until the driver signals completion via `seq_item_port.item_done()`."
     }
   ]
 }

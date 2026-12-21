@@ -1,7 +1,7 @@
 ---
 week: 11
 phase: "CH3: UVM CORE"
-title: "Homework: Factory Overrides, Config DB Precedence & Debugging"
+title: "Homework: UVM Phasing Direction, Objections & uvm_config_db Precedence"
 estimated_hours: 2
 ---
 
@@ -9,42 +9,29 @@ estimated_hours: 2
 
 Write out your solutions by hand or in a blank `.sv` file, then paste your answers into our tutor session for review.
 
-### Problem 1: `uvm_config_db` Precedence During `build_phase`
-Suppose:
-* `my_test::build_phase` executes: `uvm_config_db#(int)::set(this, "env.ag", "timeout", 500);`
-* `my_env::build_phase` (which runs *after* `my_test::build_phase`) executes: `uvm_config_db#(int)::set(this, "ag", "timeout", 100);`
-* `my_agent::build_phase` calls: `uvm_config_db#(int)::get(this, "", "timeout", m_timeout);`
+### Problem 1: Diagnosing Early Simulation Termination (`0ns` Exit)
+A junior DV engineer writes a `uvm_test` whose `run_phase` starts a 50-transaction sequence (`seq.start(env.agent.sqr)`), but forgets to call `phase.raise_objection(this)` before `seq.start(...)`.
+1. At what exact simulation time does `run_phase` exit, and what happens to `seq.body()`?
+2. Suppose the engineer adds `raise_objection` / `drop_objection` around `seq.start(...)`, and the last transaction enters a 4-stage pipelined DUT at `t = 500ns` (taking 4 clock cycles = `40ns` to appear at the output pins). Why does the scoreboard miss the 50th packet, and what exact UVM method fixes it?
 
-1. What value does `m_timeout` receive, and why?
-2. What would `m_timeout` receive if both `set()` calls happened inside `start_of_simulation_phase` instead of `build_phase`?
+### Problem 2: `build_phase` vs. `connect_phase` Execution Direction
+1. Why does `build_phase` execute **top-down** while `connect_phase` executes **bottom-up**?
+2. What bug occurs if you try to connect `agent.drv.seq_item_port.connect(agent.sqr.seq_item_export)` inside `agent::build_phase` before calling `super.build_phase(phase)`?
 
-### Problem 2: Diagnosing a Silent `uvm_config_db` Lookup Failure
-In `tb_top`, an engineer writes:
-```systemverilog
-uvm_config_db#(virtual bus_if #(32))::set(null, "uvm_test_top.env.*", "vif", vif_inst);
-```
-Inside `bus_driver::build_phase`, the engineer writes:
-```systemverilog
-virtual bus_if vif; // Note: default parameter is DATA_W = 16!
-initial/build_phase:
-if (!uvm_config_db#(virtual bus_if)::get(this, "", "vif", vif))
-  `uvm_fatal("NOVIF", "Failed to get vif")
-```
-1. Why does `uvm_config_db::get()` return `0` and trigger `UVM_FATAL` even though the path `"uvm_test_top.env.*"` and field `"vif"` match?
-2. What plusarg would immediately reveal this mismatch in the simulation log?
+### Problem 3: `uvm_config_db` Precedence & Wildcard Matching
+Examine the two `set()` calls below during `build_phase`:
+* Inside `my_test::build_phase`: `uvm_config_db#(int)::set(this, "env.ag*", "max_burst", 16);`
+* Inside `my_env::build_phase`: `uvm_config_db#(int)::set(this, "ag0", "max_burst", 4);`
 
-### Problem 3: Factory Instance Override vs. Type Override
-An environment `soc_env` instantiates two agents: `env.pcie_ag` and `env.usb_ag`. Both agents create transactions using `base_pkt::type_id::create("pkt")`.
-Write the exact lines in `stress_test::build_phase` to:
-1. Override `base_pkt` with `corrupt_pkt` **only** inside `env.pcie_ag` (and its children).
-2. Explain what happens if `stress_test::build_phase` constructs `env = soc_env::type_id::create("env", this);` **before** calling `set_inst_override_by_type(...)` when overriding a `uvm_driver` vs. overriding a `uvm_sequence_item`.
+When `my_agent::build_phase` (at path `uvm_test_top.env.ag0`) calls `uvm_config_db#(int)::get(this, "", "max_burst", max_burst);`, what value does `max_burst` receive and why?
 
 ## Checklist
 
-- [ ] Problem 1: Explained configuration precedence during `build_phase`
-- [ ] Problem 1: Analyzed the phase-order and lookup-timing implications of moving the sets
-- [ ] Problem 2: Diagnosed the virtual-interface parameter specialization mismatch
-- [ ] Problem 2: Identified the configuration tracing plusarg
-- [ ] Problem 3: Wrote a PCIe-only instance override with the appropriate factory context
-- [ ] Problem 3: Explained override timing for components versus sequence items
+- [ ] Problem 1: Identified when `run_phase` exits without an objection and described the effect on `seq.body()`
+- [ ] Problem 1: Explained why the pipelined 50th packet is missed
+- [ ] Problem 1: Identified the UVM drain-time method that prevents premature termination
+- [ ] Problem 2: Explained top-down build ordering and bottom-up connect ordering
+- [ ] Problem 2: Diagnosed the too-early driver/sequencer connection bug
+- [ ] Problem 3: Determined the received `max_burst` value
+- [ ] Problem 3: Explained how wildcard matching and hierarchical precedence affect the lookup
 - [ ] Reviewed answers against the lecture and submitted for tutor review

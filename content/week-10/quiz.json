@@ -1,67 +1,67 @@
 {
   "week": 10,
-  "title": "Week 10: UVM Architecture, Phasing & Objection Mechanisms",
+  "title": "Week 10: UVM Foundations — Base Classes, Component Roles & Testbench Anatomy",
   "time_limit_minutes": 15,
   "questions": [
     {
       "id": "w10-q1",
-      "question": "In what order do `build_phase`, `connect_phase`, and `report_phase` traverse the UVM component hierarchy?",
+      "question": "Which statement accurately contrasts `uvm_object` and `uvm_component`?",
       "options": [
-        "All three execute top-down from `uvm_test` to leaf components",
-        "`build_phase` executes top-down; `connect_phase` and `report_phase` execute bottom-up",
-        "`build_phase` executes bottom-up; `connect_phase` executes top-down; `report_phase` executes in parallel",
-        "All three execute in parallel across all components"
+        "`uvm_object` participates in UVM phases like `build_phase`, while `uvm_component` does not",
+        "`uvm_component` forms a static hierarchical tree rooted at `uvm_top` with a `(name, parent)` constructor, whereas `uvm_object` represents transient data/sequences with a `(name)` constructor",
+        "`uvm_object` cannot be registered with the UVM factory",
+        "`uvm_component` cannot use `copy()` or `print()` methods"
       ],
       "correct_index": 1,
-      "explanation": "`build_phase` runs top-down so parent components can configure child settings via `uvm_config_db` before children are built. `connect_phase` and `report_phase` run bottom-up."
+      "explanation": "`uvm_component` extends `uvm_object` to add parent-child hierarchy, UVM phase execution, and configuration lookup, whereas `uvm_object` represents transient transactions, sequences, and config objects."
     },
     {
       "id": "w10-q2",
-      "question": "Why are `uvm_component` constructors required to accept `(string name, uvm_component parent)` whereas `uvm_object` constructors only accept `(string name)`?",
+      "question": "What is the exact difference between a `UVM_ACTIVE` agent and a `UVM_PASSIVE` agent?",
       "options": [
-        "`uvm_component` instances are linked into a persistent hierarchical tree rooted at `uvm_top`, whereas `uvm_object` instances are transient data objects without a fixed hierarchy",
-        "`uvm_object` does not support the UVM factory",
-        "`uvm_component` cannot be registered with `` `uvm_component_utils `` without a parent pointer",
-        "Only `uvm_component` supports `uvm_config_db::get()`"
+        "A `UVM_PASSIVE` agent disables its `uvm_monitor` to save CPU time",
+        "A `UVM_ACTIVE` agent instantiates `sequencer`, `driver`, and `monitor` to drive and observe the bus, whereas a `UVM_PASSIVE` agent instantiates ONLY the `monitor` to passively observe pin traffic",
+        "A `UVM_PASSIVE` agent drives reset signals only",
+        "A `UVM_ACTIVE` agent connects directly to the DUT without a `virtual interface`"
       ],
-      "correct_index": 0,
-      "explanation": "`uvm_component` objects form the static structural testbench hierarchy (`uvm_test` -> `uvm_env` -> `uvm_agent` -> `uvm_driver`), requiring a parent handle to register in the tree."
+      "correct_index": 1,
+      "explanation": "Monitors are always instantiated so scoreboards and coverage collectors observe bus activity regardless of whether the agent actively drives stimulus (`UVM_ACTIVE`) or passively monitors an RTL-driven bus (`UVM_PASSIVE`)."
     },
     {
       "id": "w10-q3",
-      "question": "What happens if NO component raises an objection during `run_phase`?",
+      "question": "Which UVM component serves as the Pin-to-TLM translator that observes `virtual interface` signals and broadcasts transactions to scoreboards and coverage collectors?",
       "options": [
-        "The simulation runs until `$finish` is called in `tb_top`",
-        "UVM immediately terminates `run_phase` at time `0ns` and advances to `extract_phase`",
-        "UVM throws a `UVM_FATAL` error for missing objections",
-        "Only `uvm_driver` components execute `run_phase`"
+        "`uvm_driver`",
+        "`uvm_sequencer`",
+        "`uvm_monitor`",
+        "`uvm_sequence`"
       ],
-      "correct_index": 1,
-      "explanation": "In UVM, `run_phase` continues only while at least one raised objection remains active. With zero objections raised, `run_phase` exits immediately at `0ns`."
+      "correct_index": 2,
+      "explanation": "`uvm_monitor` passively samples DUT interface signals via `clocking` blocks, packs them into `uvm_sequence_item` packets, and broadcasts them via `uvm_analysis_port`."
     },
     {
       "id": "w10-q4",
-      "question": "Why is raising and dropping objections inside every `uvm_sequence_item` or inside a `uvm_monitor` considered a bad practice?",
+      "question": "When `run_test()` is called inside `tb_top`, what fixed hierarchical instance name does UVM give to the instantiated `uvm_test` component?",
       "options": [
-        "Monitors do not have access to the `phase` argument in `run_phase`",
-        "Frequent raise/drop calls add heavy runtime overhead and can cause premature test termination during idle gaps between transactions",
-        "Calling `raise_objection` inside a monitor disables `uvm_analysis_port` writes",
-        "Objections can only be raised inside `build_phase`"
+        "`uvm_top.test`",
+        "`uvm_test_top`",
+        "`tb_top.env.test`",
+        "`root_test`"
       ],
       "correct_index": 1,
-      "explanation": "Objections should be raised and dropped at the coarse test or top-level virtual sequence boundary (with a drain time if needed), not per-transaction."
+      "explanation": "`uvm_root` (`uvm_top`) always instantiates the selected `uvm_test` class under the instance name `uvm_test_top`, which is why `tb_top` targets `\"uvm_test_top.*\"` in `uvm_config_db::set()`."
     },
     {
       "id": "w10-q5",
-      "question": "Which simulator command-line plusarg prints detailed timestamps and component paths whenever UVM objections are raised or dropped?",
+      "question": "Why should a `uvm_sequence_item` remain completely free of `virtual interface` handles and clock delays (`@(posedge clk)`)?",
       "options": [
-        "`+UVM_PHASE_TRACE`",
-        "`+UVM_OBJECTION_TRACE`",
-        "`+UVM_CONFIG_DB_TRACE`",
-        "`+UVM_VERBOSITY=UVM_DEBUG`"
+        "SystemVerilog forbids `virtual interface` variables inside classes",
+        "Keeping `uvm_sequence_item` as pure protocol-level data decouples stimulus generation from pin-level timing so sequences and scoreboards remain reusable across block and SoC environments",
+        "`uvm_sequencer` cannot pass items containing `bit` vectors",
+        "Because `do_compare()` fails if an object has methods"
       ],
       "correct_index": 1,
-      "explanation": "`+UVM_OBJECTION_TRACE` logs every `raise_objection` and `drop_objection` call along with the remaining objection count, making hung simulations easy to debug."
+      "explanation": "Transactions model abstract bus transfers (`addr`, `data`, `burst`). Pin-level timing belongs strictly in the `uvm_driver` and `uvm_monitor`."
     }
   ]
 }

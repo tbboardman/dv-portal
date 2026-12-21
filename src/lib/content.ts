@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { renderInline, renderMarkdown } from "./markdown";
-import type { Course, DocKind, Frontmatter, QuizFile, Reference, RenderedDoc, RenderedQuiz, TabKind, WeekDetail, WeekSummary } from "./types";
+import type { Course, DocKind, Frontmatter, QuizFile, Reference, ReferencePage, RenderedDoc, RenderedQuiz, TabKind, WeekDetail, WeekSummary } from "./types";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 const WEEK_DIR = /^week-(\d{2})$/;
@@ -52,6 +52,15 @@ function parseReferences(raw: unknown, file: string): Reference[] {
     if (!label || !/^https?:\/\//.test(url)) throw new Error(`${file}: references[${i}] needs a label and an http(s) url`);
     return { label, url };
   });
+}
+
+export async function getReferencePage(): Promise<ReferencePage> {
+  const file = path.join(CONTENT_DIR, "reference.md");
+  const { data, content } = matter(fs.readFileSync(file, "utf8"));
+  return {
+    title: typeof data.title === "string" ? data.title : "Verification Reference",
+    html: await renderMarkdown(content),
+  };
 }
 
 export function getWeekNumbers(): number[] {

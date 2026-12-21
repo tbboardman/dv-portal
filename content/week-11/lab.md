@@ -1,45 +1,43 @@
 ---
 week: 11
 phase: "CH3: UVM CORE"
-title: "Lab 11: Config-Object Architecture & Factory Error-Injection Test"
+title: "Lab 11: Configuration Objects, Phase Tracing & Drain-Time Pipeline Synchronization"
 estimated_hours: 3
 ---
 
-# Lab 11: Config-Object Architecture & Factory Error-Injection Test
+# Lab 11: Configuration Objects, Phase Tracing & Drain-Time Pipeline Synchronization
 
 **Target Platform:** EDA Playground (UVM 1.2) or local simulator.\
-**Rule:** Build from an empty file. Do not use AI code generation.
+**Rule:** Build from an empty file without templates or AI code generation.
 
-## Part A: Configuration Object & Dual-Agent Environment
-1. Create **`chan_cfg extends uvm_object`** containing:
-   * `virtual chan_if vif;`
+## Part A: Agent Configuration Object (`pipe_agent_cfg`)
+1. Create **`pipe_agent_cfg extends uvm_object`** containing:
    * `uvm_active_passive_enum is_active = UVM_ACTIVE;`
-   * `int unsigned max_stall_cycles = 3;`
+   * `int unsigned min_idle_cycles = 0;`
+   * `int unsigned max_idle_cycles = 3;`
    * `bit enable_cov = 1;`
-2. Create **`chan_pkt extends uvm_sequence_item`** (`rand bit [15:0] payload;`, `rand bit parity_err;` with `soft parity_err == 0;`).
-3. Create **`chan_driver`**, **`chan_monitor`**, **`chan_agent`**, and **`dual_chan_env`** (containing `ch0_ag` and `ch1_ag`):
-   * `dual_chan_env` fetches `ch0_cfg` and `ch1_cfg` from `uvm_config_db#(chan_cfg)::get(...)` and passes each config down to its respective agent.
-   * `chan_driver` prints its config `max_stall_cycles` and every transaction's `payload` and `parity_err` flag.
+   * `virtual pipe_if vif;`
+2. Pass `pipe_agent_cfg` from `pipe_test::build_phase` into `pipe_env` -> `pipe_agent` -> `pipe_driver` & `pipe_monitor` using `uvm_config_db#(pipe_agent_cfg)::set/get` (checking every `get()` return value with `` `uvm_fatal ``).
 
-## Part B: Base Test vs. Factory-Overridden Error-Injection Test
-1. Create **`err_chan_pkt extends chan_pkt`** that overrides the soft constraint so `parity_err == 1` (`100%` error injection) and forces `payload[15:12] == 4'hE`.
-2. Create **`base_test extends uvm_test`** that configures `ch0_cfg` (`max_stall_cycles = 2`) and `ch1_cfg` (`max_stall_cycles = 8`), sets them via `uvm_config_db`, and runs 4 packets on each channel.
-3. Create **`ch1_err_test extends base_test`** that uses a **factory instance override** (`set_inst_override_by_type`) so **only `ch1_ag`** generates `err_chan_pkt` transactions while `ch0_ag` continues generating normal `chan_pkt` transactions!
-4. Run with `+UVM_TESTNAME=ch1_err_test` and `+UVM_CONFIG_DB_TRACE`, call `factory.print()` in `end_of_elaboration_phase`, and print `[LAB 11 PASS]` in `report_phase`.
+## Part B: Multi-Stage Pipelined DUT + Drain-Time Verification
+1. Build a **4-cycle latency pipelined DUT** (`pipe_dut`: `in_valid`, `in_data[7:0]` -> 4 flip-flop stages -> `out_valid`, `out_data[7:0]`).
+2. In `pipe_test::run_phase`:
+   * Raise objection, start a 10-packet sequence, and drop objection immediately after `seq.start(...)` returns.
+   * First run **without** `set_drain_time` to observe the 4 in-flight pipeline packets getting cut off before reaching `out_mon` (catching the drop in `scoreboard::check_phase()`!).
+   * Then add `phase.phase_done.set_drain_time(this, 60ns);` so all 10 packets drain cleanly through the 4-stage pipeline, verify `match_count == 10` in `check_phase()`, and print `[LAB 11 PASS]` in `report_phase`.
 
 ## Submission
-Push your `.sv` file to `dv-interview-labs/week-11/lab11_factory_cfg.sv` and paste your code here for a Principal-level review.
+Push your `.sv` file to `dv-interview-labs/week-11/lab11_phasing_configdb.sv` and paste your code here for a Principal-level review.
 
 ## Sign-off Checklist
 
-- [ ] Created `chan_cfg` with interface, activity mode, stall limit, and coverage settings
-- [ ] Created `chan_pkt` with the default soft parity constraint
-- [ ] Built driver, monitor, agent, and dual-channel environment classes
-- [ ] Retrieved both configuration objects and passed each to the correct agent
-- [ ] Driver logs show the correct channel-specific stall limits and transaction fields
-- [ ] Created `err_chan_pkt` with forced parity error and payload prefix
-- [ ] Base test runs four packets per channel with distinct configurations
-- [ ] Instance override affects only channel 1 transactions
-- [ ] Ran with test-selection and config-tracing plusargs and inspected the factory printout
+- [ ] Created `pipe_agent_cfg` with activity mode, idle-cycle limits, coverage flag, and virtual interface
+- [ ] Passed the configuration object through `uvm_config_db`
+- [ ] Checked every `get()` return value with `` `uvm_fatal ``
+- [ ] Implemented the four-cycle `pipe_dut`
+- [ ] Built the complete pipe environment, agent, driver, monitor, sequencer, and scoreboard hierarchy
+- [ ] Observed the missing in-flight packets without drain time
+- [ ] Added a 60ns drain time and verified all ten packets reach the output
+- [ ] Verified `match_count == 10` in `check_phase`
 - [ ] Clean simulation prints `[LAB 11 PASS]` in `report_phase`
 - [ ] Pushed the lab file and submitted it for code review

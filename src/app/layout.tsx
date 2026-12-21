@@ -30,12 +30,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 DV<span className="text-phosphor">//</span>PORTAL
               </span>
             </Link>
-            <span className="tag hidden sm:inline-flex">
-              SYS: ONLINE <span className="animate-blink text-phosphor">█</span>
-            </span>
+            <div className="flex items-center gap-3">
+              <Link href="/reference/" className="btn btn-primary px-3 py-1.5 text-[11px]">
+                REF
+              </Link>
+              <span className="tag hidden sm:inline-flex">
+                SYS: ONLINE <span className="animate-blink text-phosphor">█</span>
+              </span>
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+        <Link
+          href="/reference/"
+          aria-label="Open SystemVerilog and UVM reference"
+          className="btn btn-primary fixed top-1/2 right-0 z-40 hidden -translate-y-1/2 px-2 py-4 text-[10px] [writing-mode:vertical-rl] sm:inline-flex"
+        >
+          REFERENCE
+        </Link>
         <footer className="border-t border-edge">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 font-mono text-[11px] tracking-wider text-muted sm:px-6">
             <span>{course.title.toUpperCase()} // {course.total_weeks} WEEKS</span>
