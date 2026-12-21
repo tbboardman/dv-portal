@@ -1,56 +1,84 @@
 ---
 week: 12
 phase: "CH3: UVM CORE"
-title: "UVM Sequencer-Driver Handshake & Sequence Layering"
+title: "UVM Factory Overrides, Sequence Items, Sequences & Sequencers"
 estimated_hours: 6
 references:
-  - label: "ChipVerify: UVM Sequence & Sequencer Handshake"
+  - label: "ChipVerify: UVM Factory Overrides & Sequences"
     url: "https://chipverify.com"
-  - label: "Verification Guide: UVM Sequencer-Driver Handshake"
+  - label: "Verification Guide: UVM Sequence & Sequencer"
     url: "https://verificationguide.com"
-  - label: "Doulos: UVM Sequences KnowHow"
+  - label: "Doulos: UVM Factory & Sequence KnowHow"
     url: "https://doulos.com"
 ---
 
-# Week 12: UVM Sequencer–Driver Handshake & Sequence Layering
+# Week 12: UVM Factory Overrides, Sequence Items, Sequences & Sequencers
 
-## 1. The Exact 6-Step Sequencer–Driver Handshake
-Interviewers frequently ask you to trace the exact blocking/unblocking order between a `uvm_sequence` and a `uvm_driver`:
-
-1. **Sequence creates item:** `req = my_txn::type_id::create("req");`
-2. **Sequence calls `start_item(req)`:** Registers with `uvm_sequencer` and **blocks** until the sequencer's arbitration queue grants access *and* the driver calls `get_next_item(req)` (or `get(req)`).
-3. **Driver calls `seq_item_port.get_next_item(req)`:** Unblocks `start_item(req)` in the sequence.
-4. **Sequence randomizes & calls `finish_item(req)`:** Late randomization occurs *right before* pin execution (capturing live DUT state!), then `finish_item(req)` **blocks** until the driver finishes driving the pins and calls `item_done()`.
-5. **Driver executes pin-level protocol:** Drives `vif.drv_cb` signals until the bus transfer finishes.
-6. **Driver calls `seq_item_port.item_done()`:** Unblocks `finish_item(req)` in the sequence so the sequence can proceed to the next transaction.
-
-### Why `start_item` / `finish_item` Beats `` `uvm_do `` Macros
-* **Late Randomization:** With `start_item(req)` -> `req.randomize() with {...}` -> `finish_item(req)`, randomization happens **after** the sequencer grants arbitration—guaranteeing constraints reflect the exact DUT state at the moment the driver is ready.
-* **No Hidden Overhead:** `` `uvm_do `` macros obscure factory creation, randomization error handling, and response retrieval, making step-through debugging harder.
+## 1. The UVM Factory & Polymorphic Overrides
+The **UVM Factory** replaces hardcoded `new()` calls with dynamic lookup (`::type_id::create(...)`) so any test can swap out transactions, sequences, or components without modifying the underlying VIP or environment source code:
+* **Registration Macros:**
+  * `` `uvm_object_utils(my_txn) `` for `uvm_object` / `uvm_sequence_item` / `uvm_sequence`.
+  * `` `uvm_component_utils(my_driver) `` for `uvm_component`.
+* **Construction Rule:** Always call `my_txn::type_id::create("req")` (for objects) or `my_driver::type_id::create("drv", this)` (for components) instead of `new()`. Calling `new()` directly bypasses the factory completely!
+* **Type Override vs. Instance Override:**
+  * **`set_type_override_by_type(base::get_type(), derived::get_type())`:** Replaces **every** instance of `base` across the entire testbench (e.g., replacing `bus_txn` with `err_bus_txn` globally).
+  * **`set_inst_override_by_type("env.ag1.*", base::get_type(), derived::get_type())`:** Replaces `base` **only** under matching hierarchical paths (e.g., injecting protocol errors on Agent 1 while leaving Agent 0 clean).
+  * **Timing:** Apply overrides in `test::build_phase` *before* `super.build_phase(phase)` (or before child components are created).
 
 ---
 
-## 2. Pipelined Protocols & Response Handling (`put_response`)
-In non-pipelined protocols (like APB), the driver can attach read data directly onto the `req` handle before calling `item_done()` (because `req` is passed by reference!). However, for **pipelined or out-of-order protocols** (like AXI4):
-* **Using `get(req)` + `put(rsp)`:**
-  * `seq_item_port.get(req)` combines `get_next_item()` + `item_done()` into a single call—unblocking `finish_item(req)` immediately so the sequence can issue the next pipelined address while earlier beats are still in flight.
-  * When the response phase finishes later, the driver constructs `rsp`, copies transaction IDs via `rsp.set_id_info(req);`, and sends it back via `seq_item_port.put_response(rsp)` (or `item_done(rsp)`).
-  * Inside the sequence, call `get_response(rsp)` (optionally filtered by `transaction_id`) to retrieve the matching response.
-* **Response FIFO Overflow Trap:** `uvm_sequencer` has a default response queue depth of **8**! If a driver calls `put_response(rsp)` and the sequence never calls `get_response(rsp)`, UVM throws `UVM_ERROR: Response queue overflow`. Either call `get_response(rsp)` in the sequence or call `set_response_queue_depth(-1)` (unbounded) / avoid calling `put_response()` when not needed.
+## 2. How `uvm_sequence_item`, `uvm_sequence`, and `uvm_sequencer` Relate
+Understanding the exact division of responsibilities between these three classes is essential:
+
+| Construct | Base Class | Role in Stimulus Generation |
+| :--- | :--- | :--- |
+| **`uvm_sequence_item`** | `uvm_object` | The **data payload** (`addr`, `data`, `burst`, `rand` constraints). Represents a single protocol transfer. |
+| **`uvm_sequence #(REQ, RSP)`** | `uvm_object` | The **procedural generator** (`task body()`). Instantiates, randomizes, and feeds `uvm_sequence_item`s into a sequencer according to test scenarios (bursts, read-after-write, error sequences). |
+| **`uvm_sequencer #(REQ, RSP)`** | `uvm_component` | The **traffic arbiter & router**. Accepts items from multiple concurrent sequences, arbitrates priority (`SEQ_ARB_FIFO`, `SEQ_ARB_WEIGHTED`, `SEQ_ARB_STRICT_FIFO`), and hands one `REQ` at a time to `uvm_driver` via `seq_item_export`. |
 
 ---
 
-## 3. Sequencer Arbitration Modes & `lock()` vs. `grab()`
-When multiple sequences run concurrently on the same `uvm_sequencer`, the sequencer arbitrates using `sqr.set_arbitration(...)`:
-* `UVM_SEQ_ARB_FIFO` (Default): Strictly first-in, first-out request order.
-* `UVM_SEQ_ARB_WEIGHTED` / `UVM_SEQ_ARB_RANDOM` / `UVM_SEQ_ARB_STRICT_FIFO` / `UVM_SEQ_ARB_STRICT_RANDOM`: Priority-based arbitration using `start_item(req, priority)`.
+## 3. The 6-Step Sequence–Sequencer–Driver Handshake
+Avoid opaque `` `uvm_do `` macros in production code—explicit `start_item()` / `finish_item()` gives you full control over late randomization and timing:
 
-### `lock()` vs. `grab()` (Classic Interview Question!)
-* **`lock(this)`:** Requests exclusive sequencer access **in normal arbitration order** (waits behind any already-queued sequence requests). Once granted, no other sequence can send items until `unlock(this)` is called.
-* **`grab(this)`:** Cuts straight to the **front of the arbitration queue** (preempting waiting sequences immediately after the current active item finishes) until `ungrab(this)` is called. Ideal for high-priority Interrupt Service Routine (ISR) sequences!
+```systemverilog
+class write_burst_seq extends uvm_sequence #(bus_txn);
+  `uvm_object_utils(write_burst_seq)
+  rand int unsigned num_beats = 4;
+
+  function new(string name = "write_burst_seq");
+    super.new(name);
+  endfunction
+
+  task body();
+    bus_txn req;
+    repeat (num_beats) begin
+      // Step 1: Create transaction via UVM Factory (allows test overrides!)
+      req = bus_txn::type_id::create("req");
+
+      // Step 2: Request arbitration slot from sequencer (blocks until driver is ready)
+      start_item(req);
+
+      // Step 3: Late randomization AFTER driver is ready (reflects latest DUT state!)
+      if (!req.randomize() with { is_write == 1; }) begin
+        `uvm_fatal("RAND_FAIL", "Transaction randomization failed")
+      end
+
+      // Step 4: Send item to driver & block until driver calls item_done()
+      finish_item(req);
+    end
+  endtask
+endclass
+```
+
+### Why Randomize *Between* `start_item(req)` and `finish_item(req)`?
+* `start_item(req)` blocks until the sequencer grants arbitration **and** the driver calls `get_next_item(req)`.
+* Randomizing *after* `start_item(req)` returns ensures constraints reflect the **exact simulation state at the moment the driver is ready to execute** (late randomization), rather than stale state from 50 clock cycles earlier!
 
 ---
 
-## 4. Sequence Layering (Protocol Translation)
-Complex SoC verification stacks high-level sequences on top of low-level bus sequences:
-* **Example:** `ethernet_frame_seq` generates 1500-byte frames -> a **translation sequence** running on a `byte_sequencer` pulls each `eth_frame` via `up_sequencer.get_next_item(frame)`, fragments it into 64-byte AXI-Stream packets, and executes them via `start_item`/`finish_item` on the lower `axi_stream_sequencer`.
+## 4. Sequencer Arbitration: `lock()` vs. `grab()` & Sequence Layering
+When multiple sequences run concurrently on the same `uvm_sequencer` (e.g., background traffic + high-priority interrupt handler):
+* **`lock(this)`:** Requests exclusive access to the sequencer by entering the **normal arbitration queue**. Once granted, no other sequence can send items until `unlock(this)` is called.
+* **`grab(this)`:** Requests **immediate, preemptive** exclusive access by jumping to the **front** of the arbitration queue (ahead of waiting sequences), finishing only the current in-flight item before taking control until `ungrab(this)`.
+* **Sequence Layering:** Higher-level sequences (`dma_transfer_seq`) call `sub_seq.start(m_sequencer, this)` to compose reusable atomic sequences (`reg_write_seq`, `poll_status_seq`) cleanly.

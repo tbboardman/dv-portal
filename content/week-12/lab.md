@@ -1,41 +1,40 @@
 ---
 week: 12
 phase: "CH3: UVM CORE"
-title: "Lab 12: Pipelined Driver-Sequencer Handshake & ISR `grab()` Arbitration"
+title: "Lab 12: Factory Overrides, Layered Sequences & Sequencer `grab()` Preemption"
 estimated_hours: 3
 ---
 
-# Lab 12: Pipelined Driver-Sequencer Handshake & ISR `grab()` Arbitration
+# Lab 12: Factory Overrides, Layered Sequences & Sequencer `grab()` Preemption
 
 **Target Platform:** EDA Playground (UVM 1.2) or local simulator.\
-**Rule:** Build from an empty file. Do not use `` `uvm_do `` macros or AI code generation.
+**Rule:** Build from an empty file without templates or AI code generation.
 
-## Part A: Pipelined Request/Response Handshake (`get` + `put_response`)
-1. Create **`bus_txn extends uvm_sequence_item`** with `rand bit [15:0] addr;`, `rand bit is_read;`, `rand bit [31:0] wdata;`, and non-random response field `bit [31:0] rdata;`.
-2. Create **`pipelined_driver extends uvm_driver #(bus_txn)`**:
-   * Implement a 2-stage pipeline inside `run_phase`:
-     * **Stage 1 (Issue):** Calls `seq_item_port.get(req);` (which immediately unblocks `finish_item(req)`!), logs `[ISSUE]`, and pushes `req` into an internal 4-deep `in_flight_mbx`.
-     * **Stage 2 (Complete):** Pulls from `in_flight_mbx`, waits `#20ns` (simulating 2-cycle memory read latency), clones/creates `rsp`, sets `rsp.rdata = {16'hCAFE, req.addr}`, calls `rsp.set_id_info(req);`, and returns it via `seq_item_port.put_response(rsp);`.
-3. Create **`pipelined_rd_seq extends uvm_sequence #(bus_txn)`**:
-   * Issues 10 pipelined read transactions back-to-back using `start_item(req)` / `finish_item(req)`, then collects all 10 responses via `get_response(rsp)` and asserts that `rsp.rdata == {16'hCAFE, expected_addr}` for every ID!
+## Part A: Base vs. Derived Transaction & Factory Override
+1. Create **`bus_txn extends uvm_sequence_item`** with `rand bit [7:0] addr;`, `rand bit [15:0] data;`, and constraint `c_aligned { addr[1:0] == 2'b00; }`.
+2. Create **`unaligned_err_txn extends bus_txn`** that turns off `c_aligned` (`c_aligned.constraint_mode(0);`) and constrains `addr[1:0] != 2'b00;`.
+3. Create a reusable **`traffic_seq extends uvm_sequence #(bus_txn)`** that sends 6 transactions using `bus_txn::type_id::create("req")` and explicit `start_item()` / `randomize()` / `finish_item()`.
 
-## Part B: Concurrent Traffic + High-Priority `grab()` Sequence
-1. Create **`bg_traffic_seq`** (sends 8 normal write transactions) and **`urgent_isr_seq`** (calls `grab(m_sequencer)`, sends 2 high-priority status-clear writes to `16'hFF00`, and calls `ungrab(m_sequencer)`).
-2. In your test's `run_phase`, fork `bg_traffic_seq` and `bg_traffic_seq_2` in parallel, wait `#15ns`, and launch `urgent_isr_seq`—verifying in the log that `urgent_isr_seq` preempts the queued background items cleanly and never deadlocks the sequencer.
-3. Print `[LAB 12 PASS]` in `report_phase`.
+## Part B: Concurrent Sequences + `grab()` Interrupt Preemption
+1. Create **`irq_handler_seq extends uvm_sequence #(bus_txn)`** that waits `#25ns`, calls `grab(this)`, sends 2 high-priority status-read transactions (`addr == 8'hF0`), and calls `ungrab(this)`.
+2. In **`override_and_arb_test extends uvm_test`**:
+   * Apply a factory type override (`bus_txn` -> `unaligned_err_txn`) in `build_phase`.
+   * Run `traffic_seq` and `irq_handler_seq` concurrently (`fork ... join`) on `env.agent.sqr`.
+   * Verify in your monitor/scoreboard that: (a) all generated transactions are `unaligned_err_txn` instances, and (b) `irq_handler_seq`'s 2 transactions execute back-to-back without interruption from `traffic_seq`.
+   * Print `[LAB 12 PASS]` in `report_phase`.
 
 ## Submission
-Push your `.sv` file to `dv-interview-labs/week-12/lab12_seq_handshake.sv` and paste your code here for a Principal-level review.
+Push your `.sv` file to `dv-interview-labs/week-12/lab12_factory_sequences.sv` and paste your code here for a Principal-level review.
 
 ## Sign-off Checklist
 
-- [ ] Created `bus_txn` with request fields and non-random response data
-- [ ] Implemented concurrent issue and completion stages with a four-deep mailbox
-- [ ] Issue stage uses `get()` and logs each issued request
-- [ ] Completion stage returns the expected data and preserves sequence/transaction IDs
-- [ ] Read sequence issues ten transactions and validates all ten responses by ID
-- [ ] Created two background traffic sequences and the urgent ISR sequence
-- [ ] ISR sequence grabs the sequencer, sends both status-clear writes, and releases the grab
-- [ ] Logs demonstrate ISR arbitration against queued traffic without deadlock
+- [ ] Created `bus_txn` with the aligned-address constraint
+- [ ] Created `unaligned_err_txn` and disabled the base alignment constraint
+- [ ] Implemented `traffic_seq` with factory creation and explicit item handshake
+- [ ] Implemented `irq_handler_seq` with `grab`, two status reads, and `ungrab`
+- [ ] Applied the base-to-error transaction type override in `build_phase`
+- [ ] Ran traffic and interrupt sequences concurrently on the same sequencer
+- [ ] Verified all generated transactions are `unaligned_err_txn` instances
+- [ ] Verified the interrupt transactions execute back-to-back without interruption
 - [ ] Clean simulation prints `[LAB 12 PASS]` in `report_phase`
 - [ ] Pushed the lab file and submitted it for code review
